@@ -68,6 +68,12 @@ function extractJson(text) {
   }
 }
 
+const STATE_ORDER = { waiting: 0, working: 1, failed: 2, idle: 3, done: 4 };
+
+function compareSessions(a, b) {
+  return STATE_ORDER[a.state] - STATE_ORDER[b.state] || (b.startedAt || 0) - (a.startedAt || 0);
+}
+
 function parseAgentsOutput(stdout) {
   const text = typeof stdout === 'string' ? stdout.trim() : '';
   if (!text) return { sessions: [], error: null };
@@ -90,7 +96,8 @@ function parseAgentsOutput(stdout) {
     seen.add(s.key);
     sessions.push(s);
   }
+  sessions.sort(compareSessions);
   return { sessions, error: null };
 }
 
-module.exports = { normalizeSession, displayState, parseAgentsOutput };
+module.exports = { normalizeSession, displayState, parseAgentsOutput, compareSessions };
