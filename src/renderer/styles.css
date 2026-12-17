@@ -297,3 +297,66 @@ h1 {
   .tile--waiting { box-shadow: 0 0 16px 1px rgba(255, 181, 71, 0.3); }
   .tile--failed .avatar-wrap { transform: translateY(10px) rotate(18deg); }
 }
+
+/* Subagents: small fish trailing under their parent session */
+.tile .subagents {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--glass-edge);
+}
+
+.sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px 3px 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  background: rgba(160, 220, 255, 0.08);
+}
+
+.sub-status { color: var(--ink-dim); }
+
+.sub-fish {
+  width: 12px;
+  height: 8px;
+  border-radius: 60% 40% 40% 60%;
+  background: var(--working);
+  position: relative;
+}
+
+.sub-fish::after {
+  content: "";
+  position: absolute;
+  right: -4px;
+  top: 1px;
+  border: 3px solid transparent;
+  border-left: 4px solid var(--working);
+}
+
+.sub--running .sub-fish { animation: dart 1.2s ease-in-out infinite; }
+.sub--stopped { opacity: 0.55; }
+.sub--stopped .sub-fish { background: var(--idle); }
+.sub--stopped .sub-fish::after { border-left-color: var(--idle); }
+
+@keyframes dart {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(3px); }
+}
+
+.orphans { margin-top: 24px; }
+
+.orphans h2 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 8px;
+}
+
+.orphans .subagents { display: flex; flex-wrap: wrap; gap: 6px; }
