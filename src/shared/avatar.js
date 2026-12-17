@@ -74,6 +74,24 @@
   var SHAPES = {
     blob: function (r) {
       return { body: blobPath(50, 56, 30, 27, 0.06, r, 8), eyeY: 50, eyeGap: 11, eyeR: 6, mouthY: 63 };
+    },
+    bean: function (r) {
+      return { body: blobPath(50, 54, 23, 32, 0.05, r, 8), eyeY: 44, eyeGap: 8.5, eyeR: 5.5, mouthY: 55 };
+    },
+    jelly: function (r) {
+      // Dome with a scalloped skirt.
+      var n = 4 + Math.floor(r() * 3), w = 60 / n, d = 'M20 60C18 22 82 22 80 60';
+      for (var i = 0; i < n; i++) d += 'q' + f(-w / 2) + ' ' + f(6 + r() * 3) + ' ' + f(-w) + ' 0';
+      return { body: d + 'Z', eyeY: 46, eyeGap: 10, eyeR: 5.5, mouthY: 55, skirtY: 62 };
+    },
+    fish: function (r) {
+      return { body: blobPath(46, 54, 32, 22, 0.04, r, 8), eyeY: 50, eyeGap: 10, eyeR: 6, mouthY: 61, cx: 46, fish: true };
+    },
+    newt: function (r) {
+      return { body: blobPath(50, 56, 33, 23, 0.04, r, 10), eyeY: 51, eyeGap: 14, eyeR: 5, mouthY: 61, gills: true };
+    },
+    puff: function (r) {
+      return { body: blobPath(50, 54, 27, 27, 0.03, r, 10), eyeY: 49, eyeGap: 10, eyeR: 6.5, mouthY: 62, spikes: true };
     }
   };
   var SHAPE_NAMES = Object.keys(SHAPES);
@@ -81,7 +99,7 @@
   function eyes(c, pal) {
     var out = '';
     [-1, 1].forEach(function (side) {
-      var x = 50 + side * c.eyeGap;
+      var x = (c.cx || 50) + side * c.eyeGap;
       out += '<circle cx="' + f(x) + '" cy="' + f(c.eyeY) + '" r="' + f(c.eyeR) + '" fill="#fff"/>' +
         '<circle cx="' + f(x + 0.8) + '" cy="' + f(c.eyeY + 0.6) + '" r="' + f(c.eyeR * 0.6) + '" fill="' + pal.eye + '"/>' +
         '<circle cx="' + f(x + 2) + '" cy="' + f(c.eyeY - 1.4) + '" r="' + f(c.eyeR * 0.22) + '" fill="#fff"/>';
@@ -109,7 +127,7 @@
       '<stop offset="1" stop-color="' + pal.shade + '"/></radialGradient></defs>' +
       '<path class="avatar-body" d="' + c.body + '" fill="url(#' + uid + '-g)"/>' +
       '<g class="avatar-eyes">' + eyes(c, pal) + '</g>' +
-      '<path class="avatar-mouth" d="M' + f(45) + ' ' + f(c.mouthY) + 'q5 4 10 0" fill="none" stroke="' + pal.eye + '" stroke-width="2" stroke-linecap="round"/>' +
+      '<path class="avatar-mouth" d="M' + f((c.cx || 50) - 5) + ' ' + f(c.mouthY) + 'q5 4 10 0" fill="none" stroke="' + pal.eye + '" stroke-width="2" stroke-linecap="round"/>' +
       '</svg>';
   }
 
