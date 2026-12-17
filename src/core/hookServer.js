@@ -13,7 +13,15 @@ function createHookServer({ port = 47821, onEvent = () => {} } = {}) {
     res.end(body);
   }
 
+  function hostAllowed(req) {
+    const actual = server ? server.address().port : port;
+    const host = String(req.headers.host || '').toLowerCase();
+    return host === `127.0.0.1:${actual}` || host === `localhost:${actual}`;
+  }
+
   function handle(req, res) {
+    // Reject foreign Host headers so a web page using DNS rebinding cannot post events.
+    if (!hostAllowed(req)) return send(res, 403, 'forbidden');
     const path = (req.url || '').split('?')[0];
     if (req.method === 'GET' && path === '/health') return send(res, 200, 'ok');
     if (path !== '/hooks/subagent') return send(res, 404, 'not found');
