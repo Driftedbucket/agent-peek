@@ -6,7 +6,7 @@ function str(v) {
   return typeof v === 'string' ? v : null;
 }
 
-function createSubagentStore({ ttlMs = 10 * 60 * 1000, now = Date.now } = {}) {
+function createSubagentStore({ ttlMs = 10 * 60 * 1000, staleRunningMs = 2 * 60 * 60 * 1000, now = Date.now } = {}) {
   const agents = new Map(); // agentId -> Subagent
 
   function handleEvent(payload) {
@@ -41,7 +41,9 @@ function createSubagentStore({ ttlMs = 10 * 60 * 1000, now = Date.now } = {}) {
 
   function prune(at = now()) {
     for (const [id, a] of agents) {
-      if (a.status === 'stopped' && at - a.stoppedAt >= ttlMs) agents.delete(id);
+      // Running entries whose SubagentStop never arrived (crashed session) expire too.
+      const expired = a.status === 'stopped' ? at - a.stoppedAt >= ttlMs : at - a.startedAt >= staleRunningMs;
+      if (expired) agents.delete(id);
     }
   }
 
