@@ -164,7 +164,10 @@
     return;
   }
   api.onSessions(onSessions);
-  api.onAlert(showToast);
+  let muted = false;
+  api.onAlert((alert) => {
+    if (showToast(alert) && !muted && window.AgentPeekChime) window.AgentPeekChime.play();
+  });
   api.onSubagents((list) => {
     lastSubagents = Array.isArray(list) ? list : [];
     renderSubagents();
