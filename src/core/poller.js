@@ -13,20 +13,28 @@ function defaultExec(command, args, { timeoutMs }) {
   // command line (args are ours, not user input) to avoid Node's DEP0190.
   const file = win ? [command, ...args].map(quoteWin).join(' ') : command;
   return new Promise((resolve) => {
-    execFile(
+    let timedOut = false;
+    const child = execFile(
       file,
       win ? [] : args,
-      { timeout: timeoutMs, windowsHide: true, shell: win, maxBuffer: 16 * 1024 * 1024 },
+      { windowsHide: true, shell: win, maxBuffer: 16 * 1024 * 1024 },
       (err, stdout, stderr) => {
-        if (err && typeof err.code !== 'number') {
+        clearTimeout(timer);
+        if (timedOut || (err && typeof err.code !== 'number')) {
           // Spawn failure or timeout (killed): no usable exit code.
-          const reason = err.killed ? `timed out after ${timeoutMs} ms` : err.message;
+          const reason = timedOut ? `timed out after ${timeoutMs} ms` : err.message;
           resolve({ stdout: String(stdout || ''), stderr: String(stderr || reason), code: -1, error: reason });
           return;
         }
         resolve({ stdout: String(stdout || ''), stderr: String(stderr || ''), code: err ? err.code : 0 });
       }
     );
+    // Our own timeout: on Windows, killing the cmd.exe shell would orphan `claude`, so kill the tree.
+    const timer = setTimeout(() => {
+      timedOut = true;
+      if (win && child.pid) execFile('taskkill', ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true }, () => {});
+      else child.kill();
+    }, timeoutMs);
   });
 }
 
