@@ -53,7 +53,13 @@ function createPoller({
   async function runOnce() {
     let result;
     try {
-      const { stdout, stderr, code, error } = await exec(command, args, { timeoutMs });
+      // Guard against an exec that never settles (the default one times out itself).
+      let guard;
+      const timeout = new Promise((resolve) => {
+        guard = setTimeout(resolve, timeoutMs + 500, { stdout: '', stderr: '', code: -1, error: `timed out after ${timeoutMs} ms` });
+      });
+      const { stdout, stderr, code, error } = await Promise.race([exec(command, args, { timeoutMs }), timeout])
+        .finally(() => clearTimeout(guard));
       if (code !== 0) {
         const detail = (error || String(stderr || '').trim() || `exit code ${code}`).split(/\r?\n/)[0];
         result = { ok: false, sessions: [], error: `claude agents failed: ${detail}` };
