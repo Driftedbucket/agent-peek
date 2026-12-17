@@ -5,7 +5,7 @@ Tests marked `{ todo: 'bug: ...' }` flag real bugs without turning the suite red
 
 ## Bugs
 
-### B1. Poller has no watchdog of its own (src/core/poller.js:48)
+### B1. Poller has no watchdog of its own (src/core/poller.js:48) — FIXED on main (race with `timeoutMs + 500` guard); test re-enabled
 - Scenario: `exec` never settles (injected exec, or the default one when `execFile`'s
   `timeout` kills `cmd.exe` on win32 but a grandchild `claude` keeps stdout open, so the
   callback never fires). `pollNow()` hangs forever, and because of the no-overlap guard
@@ -35,3 +35,19 @@ Tests marked `{ todo: 'bug: ...' }` flag real bugs without turning the suite red
 - Fix: reject (403) any request carrying an `Origin` header (Claude Code's HTTP hooks don't send
   one; browsers always do for cross-origin POST), and/or require
   `Content-Type: application/json`, which forces a preflight the server never approves.
+
+## Minor findings
+
+- `node --test tests/` does not work on Node 24 (a directory argument is loaded as a module:
+  "Cannot find module ...\tests"). Use `npm test` (`node --test "tests/**/*.test.js"`);
+  the README should say so.
+- Key collision (src/core/normalize.js:40): entries with no `sessionId`, `id` or `pid` and the
+  same `cwd`/`startedAt` (or both missing: `cwd::null`) share one key, so the UI and change
+  detector merge them. Suggest suffixing the array index in `parseAgentsOutput` when a key repeats.
+- `startedAt` given as an ISO string (e.g. `"2026-12-17T20:00:00Z"`) becomes `null`
+  (normalize.js:9 `num`), losing sort order and age. Suggest `Date.parse` fallback if the CLI
+  ever emits ISO times.
+- Hook server security otherwise good: binds `127.0.0.1` regardless of `host` (verified by a
+  connect attempt to the LAN address), Host check covers DNS rebinding, 1 MB cap, `onEvent`
+  errors are caught. Electron window uses `contextIsolation`, `sandbox`, no `nodeIntegration`;
+  `setMuted` coerces its IPC argument to boolean.

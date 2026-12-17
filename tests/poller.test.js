@@ -57,7 +57,7 @@ test('parse errors are reported as ok:false', async () => {
   assert.ok(r.error);
 });
 
-test('an exec that never settles times out', { todo: 'bug: poller has no watchdog; see docs/REVIEW.md' }, async () => {
+test('an exec that never settles times out', async () => {
   const { p } = make(() => new Promise(() => {}), { timeoutMs: 30 });
   const r = await Promise.race([p.pollNow(), sleep(1000).then(() => 'hung')]);
   assert.notEqual(r, 'hung', 'pollNow hung past timeoutMs');
