@@ -122,6 +122,29 @@
     }
   }
 
+  const shownAlerts = new Set();
+  const TOAST_MS = 6000;
+
+  // Returns false for a repeated alert id so callers can skip the chime too.
+  function showToast(alert) {
+    if (!alert || !alert.id || shownAlerts.has(alert.id)) return false;
+    shownAlerts.add(alert.id);
+    const el = document.createElement('div');
+    el.className = `toast toast--${alert.kind || 'idle'}`;
+    el.innerHTML = '<strong></strong><span></span>';
+    el.firstChild.textContent = alert.name || 'Session';
+    el.lastChild.textContent = alert.message || alert.to || '';
+    const dismiss = () => {
+      clearTimeout(timer);
+      el.classList.add('toast--out');
+      setTimeout(() => el.remove(), 250);
+    };
+    const timer = setTimeout(dismiss, TOAST_MS);
+    el.addEventListener('click', dismiss);
+    $('toasts').prepend(el);
+    return true;
+  }
+
   function onSessions(res) {
     res = res || {};
     const sessions = Array.isArray(res.sessions) ? res.sessions : [];
@@ -141,6 +164,7 @@
     return;
   }
   api.onSessions(onSessions);
+  api.onAlert(showToast);
   api.onSubagents((list) => {
     lastSubagents = Array.isArray(list) ? list : [];
     renderSubagents();
