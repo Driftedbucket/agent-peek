@@ -51,10 +51,17 @@ test('invalid payloads return false and change nothing', () => {
   assert.deepEqual(st.list(), []);
 });
 
-test('missing session_id is tolerated as sessionId null', () => {
+test('missing session_id is rejected', () => {
   const st = createSubagentStore({});
-  assert.equal(st.handleEvent(ev('SubagentStart', { session_id: undefined })), true);
-  assert.equal(st.list()[0].sessionId, null);
+  assert.equal(st.handleEvent(ev('SubagentStart', { session_id: undefined })), false);
+  assert.deepEqual(st.list(), []);
+});
+
+test('list() returns copies, not internal state', () => {
+  const st = createSubagentStore({});
+  st.handleEvent(ev('SubagentStart'));
+  st.list()[0].status = 'hacked';
+  assert.equal(st.list()[0].status, 'running');
 });
 
 test('prune removes stopped entries older than ttl, keeps running ones', () => {

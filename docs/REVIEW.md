@@ -18,7 +18,8 @@ Tests marked `{ todo: 'bug: ...' }` flag real bugs without turning the suite red
 ## Contract ambiguities (resolved in tests as noted)
 
 - `subagents.handleEvent` with no `session_id`: contract lists it as part of the payload but
-  does not say it is required. Implementation accepts it (`sessionId: null`); tests follow that.
+  does not say it is required. Resolved in ef621e3: events without `session_id` are rejected and
+  `list()` returns copies; tests follow that.
 - `changes`: a session that returns after the 3-poll grace period is treated as new
   (primes, no alert). Tests assume this.
 - `normalizeSession` `startedAt`: contract says ms epoch but not whether ISO strings from the
