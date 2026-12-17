@@ -15,6 +15,8 @@ notification when one finishes, fails, or needs you.
   hooks, which post to a server bound to `127.0.0.1` only.
 - Demo mode with fake agents that cycles through every state.
 
+![agent-peek in demo mode](assets/screenshot.png)
+
 ## Requirements
 
 - Node.js 20+ and npm
@@ -47,6 +49,9 @@ Claude Code settings file:
 
 - all projects: `~/.claude/settings.json`
 - one project: `.claude/settings.json` (shared) or `.claude/settings.local.json` (just you)
+
+To try it without editing any settings file, pass the example for one run:
+`claude --settings path/to/agent-peek/hooks.example.json`.
 
 If the file already has a `"hooks"` key, merge the `SubagentStart` and `SubagentStop` entries
 into it rather than replacing it. Start a new Claude Code session (or run `/hooks` to check they loaded).
