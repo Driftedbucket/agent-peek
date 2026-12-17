@@ -1,0 +1,33 @@
+:root {
+  --abyss: #03101c;
+  --deep: #072438;
+  --shallow: #0d3a55;
+  --ink: #dff3ff;
+  --ink-dim: #8fb3c9;
+  --glass: rgba(160, 220, 255, 0.06);
+  --glass-edge: rgba(160, 220, 255, 0.16);
+  --working: #4cc9f0;
+  --idle: #7fa7c2;
+  --waiting: #ffb547;
+  --done: #5fe0b3;
+  --failed: #ff5d6c;
+  --radius: 18px;
+  --font: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --mono: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; margin: 0; }
+
+body {
+  font: 14px/1.4 var(--font);
+  color: var(--ink);
+  background: linear-gradient(180deg, var(--shallow) 0%, var(--deep) 35%, var(--abyss) 100%) fixed;
+  overflow-x: hidden;
+}
+
+h1, h2, p { margin: 0; }
+
+ul { list-style: none; margin: 0; padding: 0; }
