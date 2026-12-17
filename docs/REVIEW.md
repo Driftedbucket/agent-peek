@@ -23,3 +23,15 @@ Tests marked `{ todo: 'bug: ...' }` flag real bugs without turning the suite red
   (primes, no alert). Tests assume this.
 - `normalizeSession` `startedAt`: contract says ms epoch but not whether ISO strings from the
   CLI are converted. Tests only require non-numeric junk to become `null`.
+
+### B2. Any web page can post fake subagent events (src/core/hookServer.js:22-58)
+- Scenario: a page open in the user's browser runs
+  `fetch('http://127.0.0.1:47821/hooks/subagent', {method:'POST', mode:'no-cors', body:'{...}'})`.
+  That is a CORS "simple request" (text/plain, no preflight); the browser sends
+  `Host: 127.0.0.1:47821`, so the DNS-rebinding Host check passes and `onEvent` runs.
+  Impact: spoofed subagent rows in the UI and unbounded store growth from random `agent_id`s
+  until TTL. No code execution, but the server is meant to accept only local Claude Code hooks.
+- Test: `tests/hookServer.test.js` "browser cross-origin POST ... is rejected" (todo).
+- Fix: reject (403) any request carrying an `Origin` header (Claude Code's HTTP hooks don't send
+  one; browsers always do for cross-origin POST), and/or require
+  `Content-Type: application/json`, which forces a preflight the server never approves.
