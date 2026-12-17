@@ -104,6 +104,7 @@ Unknown string values are kept in raw* but do not crash. Non-object entries are 
 - `onSessions(cb)` — cb({ ok, sessions, error, at, demo: boolean })
 - `onSubagents(cb)` — cb(Subagent[])
 - `onAlert(cb)` — cb(Alert)  → renderer shows in-app pop-up and plays chime unless muted.
+- `onSettings(cb)` — cb({ muted }) when mute is changed from the tray menu.
 - `getSettings() -> Promise<{ muted: boolean, demo: boolean, hookPort: number|null }>`
 - `setMuted(bool) -> Promise<boolean>`
 - Main shows the desktop `Notification` (skipped when muted).
