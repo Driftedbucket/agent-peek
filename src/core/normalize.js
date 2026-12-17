@@ -54,4 +54,43 @@ function normalizeSession(raw) {
   };
 }
 
-module.exports = { normalizeSession, displayState };
+function extractJson(text) {
+  const start = text.search(/[[{]/);
+  if (start < 0) throw new Error('no JSON found');
+  const body = text.slice(start).trim();
+  try {
+    return JSON.parse(body);
+  } catch (err) {
+    // Tolerate trailing junk after the JSON value.
+    const end = Math.max(body.lastIndexOf(']'), body.lastIndexOf('}'));
+    if (end < 0) throw err;
+    return JSON.parse(body.slice(0, end + 1));
+  }
+}
+
+function parseAgentsOutput(stdout) {
+  const text = typeof stdout === 'string' ? stdout.trim() : '';
+  if (!text) return { sessions: [], error: null };
+  let data;
+  try {
+    data = extractJson(text);
+  } catch (err) {
+    return { sessions: [], error: `Could not parse claude agents output: ${err.message}` };
+  }
+  let list = data;
+  if (!Array.isArray(list) && list && typeof list === 'object') list = list.sessions || list.agents;
+  if (!Array.isArray(list)) {
+    return { sessions: [], error: 'Could not parse claude agents output: expected a list of sessions' };
+  }
+  const seen = new Set();
+  const sessions = [];
+  for (const raw of list) {
+    const s = normalizeSession(raw);
+    if (!s || seen.has(s.key)) continue;
+    seen.add(s.key);
+    sessions.push(s);
+  }
+  return { sessions, error: null };
+}
+
+module.exports = { normalizeSession, displayState, parseAgentsOutput };
