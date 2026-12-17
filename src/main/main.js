@@ -1,8 +1,12 @@
 const path = require('path');
-const { app, BrowserWindow, ipcMain } = require('electron');
+const { app, BrowserWindow, ipcMain, Notification } = require('electron');
 const { createSettings } = require('./settings');
+const { createPoller } = require('../core/poller');
+const { createChangeDetector } = require('../core/changes');
+const { createDemo } = require('../core/demo');
 
 const ROOT = path.join(__dirname, '..', '..');
+const ICON = path.join(ROOT, 'assets', 'icon.png');
 const DEMO = process.argv.includes('--demo') || process.env.AGENT_PEEK_DEMO === '1';
 
 let win = null;
@@ -11,6 +15,39 @@ let hookPort = null;
 
 function send(channel, data) {
   if (win && !win.isDestroyed()) win.webContents.send(channel, data);
+}
+
+const detector = createChangeDetector();
+let lastResult = null;
+
+function handleResult(result) {
+  lastResult = { ...result, demo: DEMO };
+  send('sessions', lastResult);
+  // Failed polls carry no sessions; feeding them to the detector would look like everyone left.
+  if (result.ok) detector.update(result.sessions).forEach(notify);
+}
+
+function notify(alert) {
+  send('alert', alert);
+  if (settings.get('muted') || !Notification.isSupported()) return;
+  const n = new Notification({ title: `${alert.name}`, body: alert.message, silent: true, icon: ICON });
+  n.on('click', showWindow);
+  n.show();
+}
+
+function startSource() {
+  const source = DEMO
+    ? createDemo({ onResult: handleResult })
+    : createPoller({ onResult: handleResult });
+  source.start();
+  return source;
+}
+
+function showWindow() {
+  if (!win) return createWindow();
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
 }
 
 function registerIpc() {
@@ -26,7 +63,7 @@ function createWindow() {
     minHeight: 420,
     title: 'agent-peek',
     backgroundColor: '#04121f',
-    icon: path.join(ROOT, 'assets', 'icon.png'),
+    icon: ICON,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -36,12 +73,18 @@ function createWindow() {
   });
   win.removeMenu();
   win.loadFile(path.join(ROOT, 'src', 'renderer', 'index.html'));
+  win.webContents.on('did-finish-load', () => {
+    if (lastResult) send('sessions', lastResult);
+  });
   win.on('closed', () => { win = null; });
 }
+
+if (process.platform === 'win32') app.setAppUserModelId('agent-peek');
 
 app.whenReady().then(() => {
   settings = createSettings(app.getPath('userData'));
   registerIpc();
   createWindow();
+  startSource();
 });
 app.on('window-all-closed', () => app.quit());
