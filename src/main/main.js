@@ -4,6 +4,8 @@ const { createSettings } = require('./settings');
 const { createPoller } = require('../core/poller');
 const { createChangeDetector } = require('../core/changes');
 const { createDemo } = require('../core/demo');
+const { createHookServer } = require('../core/hookServer');
+const { createSubagentStore } = require('../core/subagents');
 
 const ROOT = path.join(__dirname, '..', '..');
 const ICON = path.join(ROOT, 'assets', 'icon.png');
@@ -37,9 +39,25 @@ function notify(alert) {
   n.show();
 }
 
+const subagents = createSubagentStore({});
+
+function handleSubagentEvent(payload) {
+  if (subagents.handleEvent(payload)) send('subagents', subagents.list());
+}
+
+async function startHookServer() {
+  const port = Number(process.env.AGENT_PEEK_PORT) || 47821;
+  try {
+    ({ port: hookPort } = await createHookServer({ port, onEvent: handleSubagentEvent }).start());
+  } catch (err) {
+    // Port taken (e.g. a second copy running): the app still works, just without subagents.
+    console.error(`agent-peek: hook server not started on 127.0.0.1:${port}:`, err.message);
+  }
+}
+
 function startSource() {
   const source = DEMO
-    ? createDemo({ onResult: handleResult })
+    ? createDemo({ onResult: handleResult, onSubagentEvent: handleSubagentEvent })
     : createPoller({ onResult: handleResult });
   source.start();
   return source;
@@ -102,6 +120,7 @@ function createWindow() {
   win.loadFile(path.join(ROOT, 'src', 'renderer', 'index.html'));
   win.webContents.on('did-finish-load', () => {
     if (lastResult) send('sessions', lastResult);
+    send('subagents', subagents.list());
   });
   // Closing hides to the tray so alerts keep coming; Quit lives in the tray menu.
   win.on('close', (e) => {
@@ -118,6 +137,11 @@ app.whenReady().then(() => {
   createWindow();
   createTray();
   startSource();
+  if (!DEMO) startHookServer();
+  setInterval(() => {
+    subagents.prune(Date.now());
+    send('subagents', subagents.list());
+  }, 60_000).unref();
 });
 app.on('before-quit', () => { quitting = true; });
 app.on('window-all-closed', () => app.quit());
