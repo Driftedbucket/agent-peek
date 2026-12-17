@@ -8,7 +8,7 @@ const { createHookServer } = require('../core/hookServer');
 const { createSubagentStore } = require('../core/subagents');
 
 const ROOT = path.join(__dirname, '..', '..');
-const ICON = path.join(ROOT, 'assets', 'icon.png');
+const ICON = path.join(ROOT, 'assets', process.platform === 'win32' ? 'icon.ico' : 'icon.png');
 const DEMO = process.argv.includes('--demo') || process.env.AGENT_PEEK_DEMO === '1';
 
 let win = null;
