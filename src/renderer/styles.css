@@ -287,3 +287,13 @@ h1 {
   0%, 100% { transform: translateY(10px) rotate(18deg); }
   50% { transform: translateY(13px) rotate(22deg); }
 }
+
+/* Reduced motion: stop all looping motion but keep static state cues. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .tile--waiting { box-shadow: 0 0 16px 1px rgba(255, 181, 71, 0.3); }
+  .tile--failed .avatar-wrap { transform: translateY(10px) rotate(18deg); }
+}
