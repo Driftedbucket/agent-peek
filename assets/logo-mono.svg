@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="agent-peek logo, single colour">
+  <title>agent-peek</title>
+  <defs>
+    <mask id="cut">
+      <rect width="64" height="64" fill="#fff"/>
+      <g transform="rotate(-8 36 26)" fill="#000">
+        <ellipse cx="31" cy="19" rx="2.6" ry="3.4"/>
+        <ellipse cx="41" cy="19" rx="2.6" ry="3.4"/>
+      </g>
+      <rect x="9" y="35" width="46" height="21" rx="3" fill="#000"/>
+      <path d="M2 25.6h60" stroke="#000" stroke-width="2.4"/>
+    </mask>
+  </defs>
+  <g fill="#000" mask="url(#cut)">
+    <path transform="rotate(-8 36 26)" d="M22 34V19a14 14 0 0 1 28 0v15z"/>
+    <rect x="5" y="27" width="54" height="33" rx="6"/>
+  </g>
+  <path d="M14 40l6 4.5-6 4.5M24 51h9" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M23 31c0-3.2 2.2-5 5-5s5 1.8 5 5zM40 30.7c0-3.2 2.2-5 5-5s5 1.8 5 5z" fill="#000"/>
+</svg>
