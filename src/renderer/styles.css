@@ -32,6 +32,8 @@ h1, h2, p { margin: 0; }
 
 ul { list-style: none; margin: 0; padding: 0; }
 
+[hidden] { display: none !important; }
+
 /* Water: slow light rays from the surface and rising bubbles, both on fixed layers. */
 body::before,
 body::after {
