@@ -96,6 +96,59 @@
   };
   var SHAPE_NAMES = Object.keys(SHAPES);
 
+  // Appendages drawn behind the body: fins, tails, tentacles, gills, spikes, antennae.
+  function appendages(c, pal, r) {
+    var out = '', i;
+    var acc = ' fill="' + pal.accent + '"';
+    if (c.fish) {
+      out += '<path class="avatar-tail" d="M74 54L94 ' + f(38 + r() * 4) + 'Q88 54 94 ' + f(66 + r() * 4) + 'Z"' + acc + '/>' +
+        '<path class="avatar-fin avatar-fin--top" d="M36 35Q' + f(46 + r() * 8) + ' ' + f(18 + r() * 6) + ' 60 34Z"' + acc + '/>';
+    } else if (c.skirtY) {
+      var n = 3 + Math.floor(r() * 3);
+      out += '<g class="avatar-tail" fill="none" stroke="' + pal.accent + '" stroke-width="3" stroke-linecap="round">';
+      for (i = 0; i < n; i++) {
+        var x = 30 + (40 / (n - 1)) * i, len = 18 + r() * 10;
+        out += '<path d="M' + f(x) + ' ' + c.skirtY + 'q4 ' + f(len / 3) + ' 0 ' + f(len * 2 / 3) + 't0 ' + f(len / 3) + '"/>';
+      }
+      out += '</g>';
+    } else if (c.gills) {
+      [-1, 1].forEach(function (side) {
+        out += '<g class="avatar-fin avatar-fin--' + (side < 0 ? 'left' : 'right') + '" fill="none" stroke="' + pal.accent + '" stroke-width="3.5" stroke-linecap="round">';
+        for (i = 0; i < 3; i++) {
+          var ang = (-35 + i * 28) * Math.PI / 180, len = 13 + r() * 5;
+          var x0 = 50 + side * 28, y0 = 48 + i * 4;
+          out += '<path d="M' + f(x0) + ' ' + f(y0) + 'L' + f(x0 + side * Math.cos(ang) * len) + ' ' + f(y0 + Math.sin(ang) * len) + '"/>';
+        }
+        out += '</g>';
+      });
+    } else if (c.spikes) {
+      out += '<g class="avatar-fin" fill="' + pal.shade + '">';
+      for (i = 0; i < 12; i++) {
+        var a = (i / 12) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+        out += '<path d="M' + f(50 + ca * 24 - sa * 4) + ' ' + f(54 + sa * 24 + ca * 4) + 'L' + f(50 + ca * 34) + ' ' + f(54 + sa * 34) +
+          'L' + f(50 + ca * 24 + sa * 4) + ' ' + f(54 + sa * 24 - ca * 4) + 'Z"/>';
+      }
+      out += '</g>';
+    } else {
+      // Blob/bean: side fins, plus seeded antennae or a curly tail.
+      var fy = c.mouthY + 2, spread = c.eyeGap * 2.6;
+      [-1, 1].forEach(function (side) {
+        out += '<ellipse class="avatar-fin avatar-fin--' + (side < 0 ? 'left' : 'right') + '" cx="' + f(50 + side * spread) + '" cy="' + f(fy) +
+          '" rx="9" ry="5" transform="rotate(' + (side * 30) + ' ' + f(50 + side * spread) + ' ' + f(fy) + ')"' + acc + '/>';
+      });
+      var extra = r();
+      if (extra < 0.5) {
+        var top = c.eyeY - c.eyeR - 12;
+        out += '<g class="avatar-antennae" stroke="' + pal.shade + '" stroke-width="2.5" stroke-linecap="round">' +
+          '<path d="M44 ' + f(top + 10) + 'Q40 ' + f(top) + ' 36 ' + f(top - 6) + '" fill="none"/><path d="M56 ' + f(top + 10) + 'Q60 ' + f(top) + ' 64 ' + f(top - 6) + '" fill="none"/>' +
+          '<circle cx="36" cy="' + f(top - 6) + '" r="3.5"' + acc + ' stroke="none"/><circle cx="64" cy="' + f(top - 6) + '" r="3.5"' + acc + ' stroke="none"/></g>';
+      } else if (extra < 0.8) {
+        out += '<path class="avatar-tail" d="M58 80q10 8 18 2q4 -4 0 -7" fill="none" stroke="' + pal.accent + '" stroke-width="4" stroke-linecap="round"/>';
+      }
+    }
+    return out;
+  }
+
   function eyes(c, pal) {
     var out = '';
     [-1, 1].forEach(function (side) {
@@ -125,6 +178,7 @@
       '<defs><radialGradient id="' + uid + '-g" cx="38%" cy="30%" r="75%">' +
       '<stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".35" stop-color="' + pal.body + '"/>' +
       '<stop offset="1" stop-color="' + pal.shade + '"/></radialGradient></defs>' +
+      appendages(c, pal, r) +
       '<path class="avatar-body" d="' + c.body + '" fill="url(#' + uid + '-g)"/>' +
       '<g class="avatar-eyes">' + eyes(c, pal) + '</g>' +
       '<path class="avatar-mouth" d="M' + f((c.cx || 50) - 5) + ' ' + f(c.mouthY) + 'q5 4 10 0" fill="none" stroke="' + pal.eye + '" stroke-width="2" stroke-linecap="round"/>' +
