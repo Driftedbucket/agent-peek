@@ -54,6 +54,7 @@
       t.state = s.state;
     }
     r.name.textContent = s.name;
+    r.name.title = s.name;
     r.cwd.textContent = View.shortPath(s.cwd) || '—';
     r.cwd.title = s.cwd || '';
     r.kind.textContent = s.kind;
