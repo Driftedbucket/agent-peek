@@ -31,3 +31,46 @@ body {
 h1, h2, p { margin: 0; }
 
 ul { list-style: none; margin: 0; padding: 0; }
+
+/* Water: slow light rays from the surface and rising bubbles, both on fixed layers. */
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+body::before {
+  background:
+    linear-gradient(100deg, transparent 20%, rgba(170, 230, 255, 0.07) 24%, transparent 30%),
+    linear-gradient(95deg, transparent 48%, rgba(170, 230, 255, 0.05) 53%, transparent 58%),
+    linear-gradient(105deg, transparent 70%, rgba(170, 230, 255, 0.06) 73%, transparent 79%);
+  mask-image: linear-gradient(180deg, #000 0%, transparent 75%);
+  transform-origin: top center;
+  animation: rays 14s ease-in-out infinite alternate;
+}
+
+body::after {
+  background-image:
+    radial-gradient(circle, rgba(200, 240, 255, 0.35) 0 2px, transparent 3px),
+    radial-gradient(circle, rgba(200, 240, 255, 0.25) 0 1.5px, transparent 2.5px),
+    radial-gradient(circle, rgba(200, 240, 255, 0.2) 0 3px, transparent 4px);
+  background-size: 220px 340px, 140px 260px, 310px 420px;
+  background-position: 30px 0, 90px 40px, 180px 120px;
+  opacity: 0.6;
+  animation: bubbles 30s linear infinite;
+}
+
+@keyframes rays {
+  from { transform: skewX(-4deg) translateX(-2%); opacity: 0.7; }
+  to { transform: skewX(4deg) translateX(2%); opacity: 1; }
+}
+
+@keyframes bubbles {
+  from { background-position: 30px 0, 90px 40px, 180px 120px; }
+  to { background-position: 30px -340px, 90px -480px, 180px -720px; }
+}
+
+.topbar, .tank { position: relative; z-index: 1; }
