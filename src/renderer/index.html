@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>agent-peek</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <img class="logo" src="../../assets/logo.svg" alt="" width="40" height="40">
+    <div class="titles">
+      <h1>agent-peek</h1>
+      <p id="status" class="status" aria-live="polite">Connecting…</p>
+    </div>
+  </header>
+
+  <main id="tank" class="tank">
+    <ul id="sessions" class="sessions" aria-label="Claude Code sessions"></ul>
+    <section id="orphans" class="orphans" hidden>
+      <h2>Other subagents</h2>
+      <ul class="subagents"></ul>
+    </section>
+  </main>
+
+  <script src="../shared/avatar.js"></script>
+  <script src="renderer.js"></script>
+</body>
+</html>
