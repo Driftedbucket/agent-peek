@@ -127,6 +127,18 @@ function createWindow() {
     if (!quitting && tray) { e.preventDefault(); win.hide(); }
   });
   win.on('closed', () => { win = null; });
+  const shot = process.argv.find((a) => a.startsWith('--screenshot='));
+  if (shot) scheduleScreenshot(shot.slice('--screenshot='.length));
+}
+
+// Dev aid for README images and smoke tests: --screenshot=<file.png> captures the window and quits.
+function scheduleScreenshot(file) {
+  setTimeout(async () => {
+    const image = await win.webContents.capturePage();
+    require('fs').writeFileSync(path.resolve(file), image.toPNG());
+    quitting = true;
+    app.quit();
+  }, Number(process.env.AGENT_PEEK_SHOT_DELAY) || 8000);
 }
 
 if (process.platform === 'win32') app.setAppUserModelId('agent-peek');
