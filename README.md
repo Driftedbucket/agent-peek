@@ -33,8 +33,9 @@ npm test         # unit tests (Node's built-in runner)
 
 Use `npm test` rather than `node --test tests/`: on Node 22+ the bare folder form fails.
 
-If `npm install` stalls while fetching the Electron binary (it is ~110 MB), re-run it with
-`node node_modules/electron/install.js`, or point `ELECTRON_MIRROR` at a closer mirror.
+The first `npm start` / `npm run demo` downloads the Electron binary (~110 MB), so it can take a
+while on a slow connection. To fetch it up front run `npx install-electron --no`; set
+`ELECTRON_MIRROR` to use a closer mirror.
 
 Closing the window hides agent-peek to the tray so alerts keep coming. Use **Quit** in the tray menu to exit.
 
