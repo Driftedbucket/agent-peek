@@ -1,1 +1,75 @@
+<p align="center"><img src="assets/logo.svg" width="128" alt="agent-peek logo: a ghost peeking from behind a terminal window"></p>
+
 # agent-peek
+
+A small desktop aquarium for your Claude Code sessions. Every session becomes a floating
+creature whose motion shows what it is doing, and you get a chime, a pop-up and a desktop
+notification when one finishes, fails, or needs you.
+
+- Polls `claude agents --json --all` every 3 seconds.
+- Five states, each with its own animation: **working**, **idle**, **waiting** (needs you), **done**, **failed**.
+- Alerts on a change to done, failed or waiting, and on busy → idle. Each alert fires once, and
+  sessions that already existed when the app started never alert.
+- Mute button in the window and in the tray menu (remembered between runs).
+- Subagents appear under their parent session through Claude Code's `SubagentStart` / `SubagentStop`
+  hooks, which post to a server bound to `127.0.0.1` only.
+- Demo mode with fake agents that cycles through every state.
+
+## Requirements
+
+- Node.js 20+ and npm
+- Claude Code on your `PATH` (`claude --version`); not needed for demo mode
+
+## Install and run
+
+```sh
+git clone https://github.com/Driftedbucket/agent-peek.git
+cd agent-peek
+npm install
+npm start        # live sessions
+npm run demo     # fake agents, every state
+npm test         # unit tests (Node's built-in runner)
+```
+
+Closing the window hides agent-peek to the tray so alerts keep coming. Use **Quit** in the tray menu to exit.
+
+## Showing subagents (hooks)
+
+agent-peek listens on `http://127.0.0.1:47821/hooks/subagent`. To make Claude Code report
+subagents there, add the `hooks` block from [`hooks.example.json`](hooks.example.json) to a
+Claude Code settings file:
+
+- all projects: `~/.claude/settings.json`
+- one project: `.claude/settings.json` (shared) or `.claude/settings.local.json` (just you)
+
+If the file already has a `"hooks"` key, merge the `SubagentStart` and `SubagentStop` entries
+into it rather than replacing it. Start a new Claude Code session (or run `/hooks` to check they loaded).
+When agent-peek is not running the hook fails quietly and Claude Code carries on.
+
+To use another port, set `AGENT_PEEK_PORT` before starting the app and change the URLs to match.
+If you use the Bash sandbox with network rules, allow `127.0.0.1`.
+
+## How states are worked out
+
+`claude agents --json` reports a `state` for background sessions (`working`, `blocked`, `done`,
+`failed`, `stopped`) and a `status` while the process is alive (`busy`, `waiting`, `idle`).
+agent-peek maps them, first match wins:
+
+| Display | When |
+|---|---|
+| failed | `state` is `failed` |
+| waiting | `status` is `waiting` or `state` is `blocked` |
+| working | `status` is `busy` or `state` is `working` |
+| done | `state` is `done` or `stopped` |
+| idle | anything else (e.g. `status` is `idle`) |
+
+## Project layout
+
+```
+src/main/       Electron main process, preload, settings
+src/core/       polling, parsing, change detection, hook server, demo data
+src/renderer/   the aquarium UI
+src/shared/     seeded SVG avatar generator (also used by tests)
+assets/         logo and icons
+tests/          node --test suites
+```
