@@ -287,3 +287,134 @@ h1 {
   0%, 100% { transform: translateY(10px) rotate(18deg); }
   50% { transform: translateY(13px) rotate(22deg); }
 }
+
+/* Reduced motion: stop all looping motion but keep static state cues. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .tile--waiting { box-shadow: 0 0 16px 1px rgba(255, 181, 71, 0.3); }
+  .tile--failed .avatar-wrap { transform: translateY(10px) rotate(18deg); }
+}
+
+/* Subagents: small fish trailing under their parent session */
+.tile .subagents {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--glass-edge);
+}
+
+.sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px 3px 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  background: rgba(160, 220, 255, 0.08);
+}
+
+.sub-status { color: var(--ink-dim); }
+
+.sub-fish {
+  width: 12px;
+  height: 8px;
+  border-radius: 60% 40% 40% 60%;
+  background: var(--working);
+  position: relative;
+}
+
+.sub-fish::after {
+  content: "";
+  position: absolute;
+  right: -4px;
+  top: 1px;
+  border: 3px solid transparent;
+  border-left: 4px solid var(--working);
+}
+
+.sub--running .sub-fish { animation: dart 1.2s ease-in-out infinite; }
+.sub--stopped { opacity: 0.55; }
+.sub--stopped .sub-fish { background: var(--idle); }
+.sub--stopped .sub-fish::after { border-left-color: var(--idle); }
+
+@keyframes dart {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(3px); }
+}
+
+.orphans { margin-top: 24px; }
+
+.orphans h2 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 8px;
+}
+
+.orphans .subagents { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Toasts */
+.toasts {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(320px, calc(100vw - 36px));
+}
+
+.toast {
+  --accent: var(--idle);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border-left: 4px solid var(--accent);
+  background: rgba(7, 36, 56, 0.95);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  cursor: pointer;
+  animation: toast-in 0.3s ease-out;
+  transition: opacity 0.25s, transform 0.25s;
+}
+
+.toast span { color: var(--ink-dim); font-size: 12px; }
+.toast--done { --accent: var(--done); }
+.toast--failed { --accent: var(--failed); }
+.toast--waiting { --accent: var(--waiting); }
+.toast--out { opacity: 0; transform: translateX(20px); }
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(12px); }
+}
+
+/* Mute toggle */
+.mute {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-edge);
+  background: var(--glass);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.mute:hover { background: rgba(160, 220, 255, 0.12); }
+.mute:focus-visible { outline: 2px solid var(--working); outline-offset: 2px; }
+.mute .icon-off, .mute[aria-pressed="true"] .icon-on { display: none; }
+.mute[aria-pressed="true"] .icon-off { display: inline; }
+.mute[aria-pressed="true"] { color: var(--ink-dim); }
