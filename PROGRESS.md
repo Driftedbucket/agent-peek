@@ -16,8 +16,9 @@ Resume here. Updated as work lands.
 
 ## Known gaps / next ideas
 - Electron 45 downloads its binary on first launch, not at install (README says so).
-- Not yet tried: real SubagentStart/Stop hooks from an installed config (needs a ~/.claude edit,
-  which was out of scope tonight); notifications on macOS/Linux; packaging an installer.
+- Real hooks verified with `claude -p --settings hooks.example.json` (Explore subagent showed up).
+  Subagents of sessions that `claude agents` doesn't list land in "Other subagents".
+- Not yet tried: notifications on macOS/Linux; packaging an installer.
 - Sessions with no sessionId/id/pid get order-based keys, so swapping two of them could re-alert.
 
 ## How to resume
