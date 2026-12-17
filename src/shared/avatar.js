@@ -29,5 +29,23 @@
     };
   }
 
-  return { hashSeed: hashSeed, _prng: prng };
+  function hsl(h, s, l) {
+    return 'hsl(' + Math.round(h % 360) + ',' + Math.round(s) + '%,' + Math.round(l) + '%)';
+  }
+
+  // Deterministic colours: body hue from the seed, accent offset 140-220deg around the wheel.
+  function avatarPalette(seed) {
+    var r = prng(hashSeed(seed) ^ 0x9e3779b9);
+    var hue = Math.floor(r() * 360);
+    var sat = 62 + r() * 22;
+    var accentHue = hue + 140 + r() * 80;
+    return {
+      body: hsl(hue, sat, 62 + r() * 8),
+      shade: hsl(hue, sat, 44),
+      accent: hsl(accentHue, 75, 66),
+      eye: hsl(hue + 200, 45, 16)
+    };
+  }
+
+  return { hashSeed: hashSeed, avatarPalette: avatarPalette, _prng: prng };
 });
