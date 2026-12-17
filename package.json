@@ -10,5 +10,8 @@
     "test": "node --test tests/"
   },
   "license": "MIT",
-  "private": true
+  "private": true,
+  "devDependencies": {
+    "electron": "^45.8.1"
+  }
 }
