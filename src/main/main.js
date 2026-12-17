@@ -1,5 +1,5 @@
 const path = require('path');
-const { app, BrowserWindow, ipcMain, Notification } = require('electron');
+const { app, BrowserWindow, ipcMain, Notification, Tray, Menu, nativeImage } = require('electron');
 const { createSettings } = require('./settings');
 const { createPoller } = require('../core/poller');
 const { createChangeDetector } = require('../core/changes');
@@ -10,6 +10,8 @@ const ICON = path.join(ROOT, 'assets', 'icon.png');
 const DEMO = process.argv.includes('--demo') || process.env.AGENT_PEEK_DEMO === '1';
 
 let win = null;
+let tray = null;
+let quitting = false;
 let settings = null;
 let hookPort = null;
 
@@ -50,9 +52,34 @@ function showWindow() {
   win.focus();
 }
 
+function createTray() {
+  const image = nativeImage.createFromPath(path.join(ROOT, 'assets', 'tray.png'));
+  tray = new Tray(image.isEmpty() ? nativeImage.createFromPath(ICON) : image);
+  tray.setToolTip(DEMO ? 'agent-peek (demo)' : 'agent-peek');
+  tray.on('click', showWindow);
+  updateTrayMenu();
+}
+
+function updateTrayMenu() {
+  if (!tray) return;
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: 'Show agent-peek', click: showWindow },
+    { label: 'Mute alerts', type: 'checkbox', checked: Boolean(settings.get('muted')), click: (item) => setMuted(item.checked) },
+    { type: 'separator' },
+    { label: 'Quit', click: () => { quitting = true; app.quit(); } },
+  ]));
+}
+
+function setMuted(muted) {
+  settings.set('muted', muted);
+  updateTrayMenu();
+  send('settings', { muted });
+  return muted;
+}
+
 function registerIpc() {
   ipcMain.handle('settings:get', () => ({ muted: settings.get('muted'), demo: DEMO, hookPort }));
-  ipcMain.handle('settings:setMuted', (_e, muted) => settings.set('muted', Boolean(muted)));
+  ipcMain.handle('settings:setMuted', (_e, muted) => setMuted(Boolean(muted)));
 }
 
 function createWindow() {
@@ -76,6 +103,10 @@ function createWindow() {
   win.webContents.on('did-finish-load', () => {
     if (lastResult) send('sessions', lastResult);
   });
+  // Closing hides to the tray so alerts keep coming; Quit lives in the tray menu.
+  win.on('close', (e) => {
+    if (!quitting && tray) { e.preventDefault(); win.hide(); }
+  });
   win.on('closed', () => { win = null; });
 }
 
@@ -85,6 +116,8 @@ app.whenReady().then(() => {
   settings = createSettings(app.getPath('userData'));
   registerIpc();
   createWindow();
+  createTray();
   startSource();
 });
+app.on('before-quit', () => { quitting = true; });
 app.on('window-all-closed', () => app.quit());
