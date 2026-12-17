@@ -31,6 +31,11 @@ npm run demo     # fake agents, every state
 npm test         # unit tests (Node's built-in runner)
 ```
 
+Use `npm test` rather than `node --test tests/`: on Node 22+ the bare folder form fails.
+
+If `npm install` stalls while fetching the Electron binary (it is ~110 MB), re-run it with
+`node node_modules/electron/install.js`, or point `ELECTRON_MIRROR` at a closer mirror.
+
 Closing the window hides agent-peek to the tray so alerts keep coming. Use **Quit** in the tray menu to exit.
 
 ## Showing subagents (hooks)
@@ -63,6 +68,11 @@ agent-peek maps them, first match wins:
 | done | `state` is `done` or `stopped` |
 | idle | anything else (e.g. `status` is `idle`) |
 
+## Icons
+
+`assets/logo.svg` is the source. `node scripts/render-icons.js` (uses headless Chrome/Edge) or
+`npx electron scripts/render-icons.js` regenerates `icon.png`, `tray.png`, `tray@2x.png` and `icon.ico`.
+
 ## Project layout
 
 ```
@@ -71,5 +81,6 @@ src/core/       polling, parsing, change detection, hook server, demo data
 src/renderer/   the aquarium UI
 src/shared/     seeded SVG avatar generator (also used by tests)
 assets/         logo and icons
+scripts/        icon rendering
 tests/          node --test suites
 ```
