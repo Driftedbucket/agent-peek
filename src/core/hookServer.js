@@ -26,6 +26,12 @@ function createHookServer({ port = 47821, onEvent = () => {} } = {}) {
     if (req.method === 'GET' && path === '/health') return send(res, 200, 'ok');
     if (path !== '/hooks/subagent') return send(res, 404, 'not found');
     if (req.method !== 'POST') return send(res, 405, 'method not allowed');
+    // Claude Code sends no Origin and a JSON content type. Browsers always send Origin on
+    // cross-site POSTs, and can't send application/json without a CORS preflight we never answer.
+    if (req.headers.origin) return send(res, 403, 'forbidden');
+    if (!/^application\/json\b/i.test(String(req.headers['content-type'] || ''))) {
+      return send(res, 415, 'expected application/json');
+    }
 
     const chunks = [];
     let size = 0;

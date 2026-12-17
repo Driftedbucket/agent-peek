@@ -79,8 +79,7 @@ test('foreign Host header is rejected (DNS rebinding)', async () => {
   assert.equal(events.length, 0);
 });
 
-test('browser cross-origin POST (Origin header, text/plain) is rejected',
-  { todo: 'bug: any web page can post fake subagent events; see docs/REVIEW.md B2' }, async () => {
+test('browser cross-origin POST (Origin header, text/plain) is rejected', async () => {
   events.length = 0;
   const r = await req({ body: '{"hook_event_name":"SubagentStart","agent_id":"x"}',
     headers: { origin: 'https://evil.example', 'content-type': 'text/plain' } });
