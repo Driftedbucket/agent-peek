@@ -13,7 +13,7 @@ function createSubagentStore({ ttlMs = 10 * 60 * 1000, staleRunningMs = 2 * 60 *
     if (!payload || typeof payload !== 'object') return false;
     const event = payload.hook_event_name;
     const agentId = str(payload.agent_id);
-    if (!agentId || (event !== 'SubagentStart' && event !== 'SubagentStop')) return false;
+    if (!agentId || !str(payload.session_id) || (event !== 'SubagentStart' && event !== 'SubagentStop')) return false;
     const t = now();
     const existing = agents.get(agentId);
     const base = existing || {
@@ -49,7 +49,7 @@ function createSubagentStore({ ttlMs = 10 * 60 * 1000, staleRunningMs = 2 * 60 *
 
   function list() {
     prune();
-    return [...agents.values()].sort((a, b) => b.startedAt - a.startedAt);
+    return [...agents.values()].map((a) => ({ ...a })).sort((a, b) => b.startedAt - a.startedAt);
   }
 
   return { handleEvent, list, prune };
