@@ -397,3 +397,24 @@ h1 {
 @keyframes toast-in {
   from { opacity: 0; transform: translateY(12px); }
 }
+
+/* Mute toggle */
+.mute {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-edge);
+  background: var(--glass);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.mute:hover { background: rgba(160, 220, 255, 0.12); }
+.mute:focus-visible { outline: 2px solid var(--working); outline-offset: 2px; }
+.mute .icon-off, .mute[aria-pressed="true"] .icon-on { display: none; }
+.mute[aria-pressed="true"] .icon-off { display: inline; }
+.mute[aria-pressed="true"] { color: var(--ink-dim); }

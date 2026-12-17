@@ -165,6 +165,27 @@
   }
   api.onSessions(onSessions);
   let muted = false;
+  const muteBtn = $('mute');
+
+  function applyMuted(value) {
+    muted = !!value;
+    muteBtn.setAttribute('aria-pressed', String(muted));
+    muteBtn.title = muted ? 'Unmute alerts' : 'Mute alerts';
+    muteBtn.querySelector('.mute-label').textContent = muted ? 'Muted' : 'Sound on';
+  }
+
+  muteBtn.addEventListener('click', async () => {
+    const want = !muted;
+    applyMuted(want);
+    try { applyMuted(await api.setMuted(want)); } catch (_) { applyMuted(!want); }
+  });
+
+  api.getSettings().then((s) => {
+    applyMuted(s && s.muted);
+    if (s && s.demo) $('demo-badge').hidden = false;
+  }).catch(() => {});
+  if (typeof api.onSettings === 'function') api.onSettings((s) => s && applyMuted(s.muted));
+
   api.onAlert((alert) => {
     if (showToast(alert) && !muted && window.AgentPeekChime) window.AgentPeekChime.play();
   });
