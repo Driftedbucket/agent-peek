@@ -149,6 +149,36 @@
     return out;
   }
 
+  // Seeded surface pattern, clipped to the body outline.
+  function pattern(c, pal, r, clipId) {
+    var kind = Math.floor(r() * 4), cx = c.cx || 50, out = '', i;
+    if (kind === 0) return '';
+    out = '<g class="avatar-pattern" clip-path="url(#' + clipId + ')" fill="' + pal.accent + '" opacity=".45">';
+    if (kind === 1) {
+      for (i = 0; i < 6; i++) {
+        var a = r() * Math.PI * 2, d = 12 + r() * 14;
+        out += '<circle cx="' + f(cx + Math.cos(a) * d) + '" cy="' + f(56 + Math.sin(a) * d * 0.8) + '" r="' + f(2 + r() * 3) + '"/>';
+      }
+    } else if (kind === 2) {
+      var w = 4 + r() * 3;
+      out = out.replace('opacity=".45"', 'opacity=".28"');
+      for (i = -2; i <= 2; i++) out += '<rect x="' + f(cx + i * w * 2.6 - w / 2) + '" y="20" width="' + f(w) + '" height="70" transform="rotate(12 50 55)"/>';
+    } else {
+      out += '<ellipse cx="' + f(cx) + '" cy="' + f(c.mouthY + 14) + '" rx="18" ry="11" fill="#fff" opacity=".7"/>';
+    }
+    return out + '</g>';
+  }
+
+  // Small top-right state marker: bubbles, "z", "!" bubble, sparkle or sweat drop.
+  var BADGES = {
+    working: '<g class="avatar-badge avatar-bubbles" fill="none" stroke="#bfefff" stroke-width="1.6"><circle cx="82" cy="24" r="4"/><circle cx="88" cy="12" r="2.6"/></g>',
+    idle: '<path class="avatar-badge" d="M79 12h7l-7 8h7" fill="none" stroke="#bfefff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+    waiting: '<g class="avatar-badge"><path d="M82 5a11 11 0 1 1-8.6 17.9L70 26l1.6-5.2A11 11 0 0 1 82 5z" fill="#fff"/>' +
+      '<path d="M82 10v7" stroke="#e8590c" stroke-width="3" stroke-linecap="round"/><circle cx="82" cy="21.5" r="1.7" fill="#e8590c"/></g>',
+    done: '<path class="avatar-badge" d="M83 6l2.2 6.3 6.3 2.2-6.3 2.2L83 23l-2.2-6.3-6.3-2.2 6.3-2.2z" fill="#ffd43b"/>',
+    failed: '<path class="avatar-badge" d="M82 8q6 8 6 12a6 6 0 0 1-12 0q0-4 6-12z" fill="#74c0fc"/>'
+  };
+
   // Eyes and mouth vary by state: open (working), lidded (idle), wide with brows (waiting),
   // happy arcs (done), crosses (failed). eyeStyle 'dot' skips the white sclera.
   function face(c, pal, state, eyeStyle) {
@@ -174,7 +204,7 @@
           // Sleepy lid over the top of the eye.
           out += '<path d="M' + f(x - rr - 0.5) + ' ' + f(y - 0.5) + 'a' + f(rr + 0.5) + ' ' + f(rr + 0.5) + ' 0 0 1 ' + f(2 * rr + 1) + ' 0Z" fill="' + pal.shade + '"/>';
         } else if (state === 'waiting') {
-          out += '<path d="M' + f(x - rr) + ' ' + f(y - rr - 4 + side) + 'l' + f(2 * rr) + ' ' + f(-side * 2) + '"' + line + '/>';
+          out += '<path d="M' + f(x - rr) + ' ' + f(y - rr - 5 + side) + 'l' + f(2 * rr) + ' ' + f(-side * 2) + '"' + line + '/>';
         }
       }
     });
@@ -206,10 +236,13 @@
       '" viewBox="0 0 100 100" width="' + size + '" height="' + size + '" role="img" aria-label="' + shapeName + ' creature, ' + state + '">' +
       '<defs><radialGradient id="' + uid + '-g" cx="38%" cy="30%" r="75%">' +
       '<stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".35" stop-color="' + pal.body + '"/>' +
-      '<stop offset="1" stop-color="' + pal.shade + '"/></radialGradient></defs>' +
+      '<stop offset="1" stop-color="' + pal.shade + '"/></radialGradient>' +
+      '<clipPath id="' + uid + '-c"><path d="' + c.body + '"/></clipPath></defs>' +
       appendages(c, pal, r) +
       '<path class="avatar-body" d="' + c.body + '" fill="url(#' + uid + '-g)"/>' +
+      pattern(c, pal, r, uid + '-c') +
       face(c, pal, state, eyeStyle) +
+      BADGES[state] +
       '</svg>';
   }
 
