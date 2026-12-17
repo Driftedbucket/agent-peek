@@ -49,6 +49,12 @@
 
   var STATES = ['working', 'idle', 'waiting', 'done', 'failed'];
 
+  function escapeXml(v) {
+    return String(v).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
+
   function f(n) { return String(Math.round(n * 10) / 10); }
 
   // Smooth closed path through n points around an ellipse with seeded radial wobble
@@ -149,15 +155,73 @@
     return out;
   }
 
-  function eyes(c, pal) {
-    var out = '';
+  // Seeded surface pattern, clipped to the body outline.
+  function pattern(c, pal, r, clipId) {
+    var kind = Math.floor(r() * 4), cx = c.cx || 50, out = '', i;
+    if (kind === 0) return '';
+    out = '<g class="avatar-pattern" clip-path="url(#' + clipId + ')" fill="' + pal.accent + '" opacity=".45">';
+    if (kind === 1) {
+      for (i = 0; i < 6; i++) {
+        var a = r() * Math.PI * 2, d = 12 + r() * 14;
+        out += '<circle cx="' + f(cx + Math.cos(a) * d) + '" cy="' + f(56 + Math.sin(a) * d * 0.8) + '" r="' + f(2 + r() * 3) + '"/>';
+      }
+    } else if (kind === 2) {
+      var w = 4 + r() * 3;
+      out = out.replace('opacity=".45"', 'opacity=".28"');
+      for (i = -2; i <= 2; i++) out += '<rect x="' + f(cx + i * w * 2.6 - w / 2) + '" y="20" width="' + f(w) + '" height="70" transform="rotate(12 50 55)"/>';
+    } else {
+      out += '<ellipse cx="' + f(cx) + '" cy="' + f(c.mouthY + 14) + '" rx="18" ry="11" fill="#fff" opacity=".7"/>';
+    }
+    return out + '</g>';
+  }
+
+  // Small top-right state marker: bubbles, "z", "!" bubble, sparkle or sweat drop.
+  var BADGES = {
+    working: '<g class="avatar-badge avatar-bubbles" fill="none" stroke="#bfefff" stroke-width="1.6"><circle cx="82" cy="24" r="4"/><circle cx="88" cy="12" r="2.6"/></g>',
+    idle: '<path class="avatar-badge" d="M79 12h7l-7 8h7" fill="none" stroke="#bfefff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+    waiting: '<g class="avatar-badge"><path d="M82 5a11 11 0 1 1-8.6 17.9L70 26l1.6-5.2A11 11 0 0 1 82 5z" fill="#fff"/>' +
+      '<path d="M82 10v7" stroke="#e8590c" stroke-width="3" stroke-linecap="round"/><circle cx="82" cy="21.5" r="1.7" fill="#e8590c"/></g>',
+    done: '<path class="avatar-badge" d="M83 6l2.2 6.3 6.3 2.2-6.3 2.2L83 23l-2.2-6.3-6.3-2.2 6.3-2.2z" fill="#ffd43b"/>',
+    failed: '<path class="avatar-badge" d="M82 8q6 8 6 12a6 6 0 0 1-12 0q0-4 6-12z" fill="#74c0fc"/>'
+  };
+
+  // Eyes and mouth vary by state: open (working), lidded (idle), wide with brows (waiting),
+  // happy arcs (done), crosses (failed). eyeStyle 'dot' skips the white sclera.
+  function face(c, pal, state, eyeStyle) {
+    var out = '<g class="avatar-eyes">', cx = c.cx || 50, er = c.eyeR;
+    var line = ' fill="none" stroke="' + pal.eye + '" stroke-width="2.4" stroke-linecap="round"';
     [-1, 1].forEach(function (side) {
-      var x = (c.cx || 50) + side * c.eyeGap;
-      out += '<circle cx="' + f(x) + '" cy="' + f(c.eyeY) + '" r="' + f(c.eyeR) + '" fill="#fff"/>' +
-        '<circle cx="' + f(x + 0.8) + '" cy="' + f(c.eyeY + 0.6) + '" r="' + f(c.eyeR * 0.6) + '" fill="' + pal.eye + '"/>' +
-        '<circle cx="' + f(x + 2) + '" cy="' + f(c.eyeY - 1.4) + '" r="' + f(c.eyeR * 0.22) + '" fill="#fff"/>';
+      var x = cx + side * c.eyeGap, y = c.eyeY;
+      if (state === 'done') {
+        out += '<path d="M' + f(x - er * 0.8) + ' ' + f(y + 1) + 'q' + f(er * 0.8) + ' ' + f(-er * 1.2) + ' ' + f(er * 1.6) + ' 0"' + line + '/>';
+      } else if (state === 'failed') {
+        var k = er * 0.6;
+        out += '<path d="M' + f(x - k) + ' ' + f(y - k) + 'l' + f(2 * k) + ' ' + f(2 * k) + 'm0 ' + f(-2 * k) + 'l' + f(-2 * k) + ' ' + f(2 * k) + '"' + line + '/>';
+      } else {
+        var rr = state === 'waiting' ? er * 1.15 : er;
+        if (eyeStyle === 'dot') {
+          out += '<circle cx="' + f(x) + '" cy="' + f(y) + '" r="' + f(rr * 0.62) + '" fill="' + pal.eye + '"/>';
+        } else {
+          out += '<circle cx="' + f(x) + '" cy="' + f(y) + '" r="' + f(rr) + '" fill="#fff"/>' +
+            '<circle cx="' + f(x + 0.8) + '" cy="' + f(y + 0.6) + '" r="' + f(rr * 0.58) + '" fill="' + pal.eye + '"/>';
+        }
+        out += '<circle cx="' + f(x + rr * 0.3) + '" cy="' + f(y - rr * 0.3) + '" r="' + f(rr * 0.22) + '" fill="#fff"/>';
+        if (state === 'idle') {
+          // Sleepy lid over the top of the eye.
+          out += '<path d="M' + f(x - rr - 0.5) + ' ' + f(y - 0.5) + 'a' + f(rr + 0.5) + ' ' + f(rr + 0.5) + ' 0 0 1 ' + f(2 * rr + 1) + ' 0Z" fill="' + pal.shade + '"/>';
+        } else if (state === 'waiting') {
+          out += '<path d="M' + f(x - rr) + ' ' + f(y - rr - 5 + side) + 'l' + f(2 * rr) + ' ' + f(-side * 2) + '"' + line + '/>';
+        }
+      }
     });
-    return out;
+    out += '</g>';
+    var my = c.mouthY, mx = cx - 5, mouth;
+    if (state === 'done') mouth = 'M' + f(mx - 1) + ' ' + f(my) + 'q6 7 12 0';
+    else if (state === 'failed') mouth = 'M' + f(mx) + ' ' + f(my + 3) + 'q2.5 -3 5 0t5 0';
+    else if (state === 'waiting') return out + '<ellipse class="avatar-mouth" cx="' + f(cx) + '" cy="' + f(my + 1) + '" rx="2.6" ry="3.2" fill="' + pal.eye + '"/>';
+    else if (state === 'idle') mouth = 'M' + f(mx + 1) + ' ' + f(my + 1) + 'q4 2 8 0';
+    else mouth = 'M' + f(mx) + ' ' + f(my) + 'q5 4 10 0';
+    return out + '<path class="avatar-mouth" d="' + mouth + '"' + line + '/>';
   }
 
   function avatarSvg(seed, opts) {
@@ -172,18 +236,23 @@
     var uid = 'ap' + h.toString(36) + state.charAt(0) + state.length;
     var shapeName = SHAPE_NAMES[Math.floor(r() * SHAPE_NAMES.length)];
     var c = SHAPES[shapeName](r);
+    var eyeStyle = r() < 0.7 ? 'round' : 'dot';
+    // The seed is never written into the markup; ids come from its hash, the label is escaped.
+    var label = escapeXml((opts.label ? String(opts.label).slice(0, 120) + ': ' : '') + state + ' ' + shapeName + ' creature');
 
     return '<svg xmlns="http://www.w3.org/2000/svg" class="avatar avatar--' + state + ' avatar-shape--' + shapeName +
-      '" viewBox="0 0 100 100" width="' + size + '" height="' + size + '" role="img" aria-label="' + shapeName + ' creature, ' + state + '">' +
+      '" viewBox="0 0 100 100" width="' + size + '" height="' + size + '" role="img" focusable="false" aria-label="' + label + '">' +
       '<defs><radialGradient id="' + uid + '-g" cx="38%" cy="30%" r="75%">' +
       '<stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".35" stop-color="' + pal.body + '"/>' +
-      '<stop offset="1" stop-color="' + pal.shade + '"/></radialGradient></defs>' +
+      '<stop offset="1" stop-color="' + pal.shade + '"/></radialGradient>' +
+      '<clipPath id="' + uid + '-c"><path d="' + c.body + '"/></clipPath></defs>' +
       appendages(c, pal, r) +
       '<path class="avatar-body" d="' + c.body + '" fill="url(#' + uid + '-g)"/>' +
-      '<g class="avatar-eyes">' + eyes(c, pal) + '</g>' +
-      '<path class="avatar-mouth" d="M' + f((c.cx || 50) - 5) + ' ' + f(c.mouthY) + 'q5 4 10 0" fill="none" stroke="' + pal.eye + '" stroke-width="2" stroke-linecap="round"/>' +
+      pattern(c, pal, r, uid + '-c') +
+      face(c, pal, state, eyeStyle) +
+      BADGES[state] +
       '</svg>';
   }
 
-  return { hashSeed: hashSeed, avatarPalette: avatarPalette, avatarSvg: avatarSvg, STATES: STATES, _prng: prng };
+  return { hashSeed: hashSeed, avatarPalette: avatarPalette, avatarSvg: avatarSvg, STATES: STATES, escapeXml: escapeXml, _prng: prng };
 });
