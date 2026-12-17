@@ -31,11 +31,18 @@ function handleResult(result) {
   if (result.ok) detector.update(result.sessions).forEach(notify);
 }
 
+// Hold notifications until dismissed: once garbage-collected, their click handler never fires.
+const liveNotifications = new Set();
+
 function notify(alert) {
   send('alert', alert);
   if (settings.get('muted') || !Notification.isSupported()) return;
-  const n = new Notification({ title: `${alert.name}`, body: alert.message, silent: true, icon: ICON });
-  n.on('click', showWindow);
+  const n = new Notification({ title: alert.name, body: alert.message, silent: true, icon: ICON });
+  const release = () => liveNotifications.delete(n);
+  n.on('click', () => { release(); showWindow(); });
+  n.on('close', release);
+  n.on('failed', release);
+  liveNotifications.add(n);
   n.show();
 }
 
