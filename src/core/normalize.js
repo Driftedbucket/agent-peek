@@ -92,7 +92,14 @@ function parseAgentsOutput(stdout) {
   const sessions = [];
   for (const raw of list) {
     const s = normalizeSession(raw);
-    if (!s || seen.has(s.key)) continue;
+    if (!s) continue;
+    // Entries with no id at all get a synthetic `cwd:` key; keep them apart instead of merging.
+    if (s.key.startsWith('cwd:')) {
+      let n = 2;
+      const base = s.key;
+      while (seen.has(s.key)) s.key = `${base}#${n++}`;
+    }
+    if (seen.has(s.key)) continue;
     seen.add(s.key);
     sessions.push(s);
   }
