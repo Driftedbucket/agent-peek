@@ -49,6 +49,12 @@
 
   var STATES = ['working', 'idle', 'waiting', 'done', 'failed'];
 
+  function escapeXml(v) {
+    return String(v).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
+
   function f(n) { return String(Math.round(n * 10) / 10); }
 
   // Smooth closed path through n points around an ellipse with seeded radial wobble
@@ -231,9 +237,11 @@
     var shapeName = SHAPE_NAMES[Math.floor(r() * SHAPE_NAMES.length)];
     var c = SHAPES[shapeName](r);
     var eyeStyle = r() < 0.7 ? 'round' : 'dot';
+    // The seed is never written into the markup; ids come from its hash, the label is escaped.
+    var label = escapeXml((opts.label ? String(opts.label).slice(0, 120) + ': ' : '') + state + ' ' + shapeName + ' creature');
 
     return '<svg xmlns="http://www.w3.org/2000/svg" class="avatar avatar--' + state + ' avatar-shape--' + shapeName +
-      '" viewBox="0 0 100 100" width="' + size + '" height="' + size + '" role="img" aria-label="' + shapeName + ' creature, ' + state + '">' +
+      '" viewBox="0 0 100 100" width="' + size + '" height="' + size + '" role="img" focusable="false" aria-label="' + label + '">' +
       '<defs><radialGradient id="' + uid + '-g" cx="38%" cy="30%" r="75%">' +
       '<stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".35" stop-color="' + pal.body + '"/>' +
       '<stop offset="1" stop-color="' + pal.shade + '"/></radialGradient>' +
@@ -246,5 +254,5 @@
       '</svg>';
   }
 
-  return { hashSeed: hashSeed, avatarPalette: avatarPalette, avatarSvg: avatarSvg, STATES: STATES, _prng: prng };
+  return { hashSeed: hashSeed, avatarPalette: avatarPalette, avatarSvg: avatarSvg, STATES: STATES, escapeXml: escapeXml, _prng: prng };
 });
