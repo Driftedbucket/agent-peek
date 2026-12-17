@@ -19,7 +19,6 @@
   <path d="M13 41l6 4.5-6 4.5" fill="none" stroke="#7ee8c2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M23 51h9" stroke="#7ee8c2" stroke-width="3" stroke-linecap="round"/>
   <!-- Ghost hands curling over the window edge -->
-  <path d="M24 31.5c0-3 1.5-5 4-5s4 2 4 5" fill="#f3efff" stroke="#2a2440" stroke-width="2" stroke-linejoin="round"/>
-  <path d="M41 31c0-3 1.6-4.8 4-4.8s4 1.8 4 4.8" fill="#f3efff" stroke="#2a2440" stroke-width="2" stroke-linejoin="round"/>
-  <path d="M26.7 28.5v2.2M29.3 28.5v2.2M43.7 28.2v2.2M46.3 28.2v2.2" stroke="#2a2440" stroke-width="1" stroke-linecap="round"/>
+  <path d="M23 31.5c0-3.4 2.2-5.3 5-5.3s5 1.9 5 5.3q-.8 1.7-1.7 0q-.8 1.7-1.6 0q-.8 1.7-1.7 0q-.8 1.7-1.6 0q-.8 1.7-1.7 0z" fill="#f3efff" stroke="#2a2440" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M40 31.2c0-3.4 2.2-5.3 5-5.3s5 1.9 5 5.3q-.8 1.7-1.7 0q-.8 1.7-1.6 0q-.8 1.7-1.7 0q-.8 1.7-1.6 0q-.8 1.7-1.7 0z" fill="#f3efff" stroke="#2a2440" stroke-width="1.8" stroke-linejoin="round"/>
 </svg>
