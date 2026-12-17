@@ -1,0 +1,14 @@
+{
+  "name": "agent-peek",
+  "productName": "agent-peek",
+  "version": "0.1.0",
+  "description": "A tiny desktop aquarium that shows your running Claude Code sessions.",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "demo": "electron . --demo",
+    "test": "node --test tests/"
+  },
+  "license": "MIT",
+  "private": true
+}
