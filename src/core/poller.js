@@ -1,0 +1,96 @@
+'use strict';
+
+const { execFile } = require('child_process');
+const { parseAgentsOutput } = require('./normalize');
+
+function quoteWin(arg) {
+  return /^[\w.:\\/=-]+$/.test(arg) ? arg : `"${String(arg).replace(/"/g, '""')}"`;
+}
+
+function defaultExec(command, args, { timeoutMs }) {
+  const win = process.platform === 'win32';
+  // On Windows `claude` is a .cmd shim, which needs a shell. Pass one pre-quoted
+  // command line (args are ours, not user input) to avoid Node's DEP0190.
+  const file = win ? [command, ...args].map(quoteWin).join(' ') : command;
+  return new Promise((resolve) => {
+    execFile(
+      file,
+      win ? [] : args,
+      { timeout: timeoutMs, windowsHide: true, shell: win, maxBuffer: 16 * 1024 * 1024 },
+      (err, stdout, stderr) => {
+        if (err && typeof err.code !== 'number') {
+          // Spawn failure or timeout (killed): no usable exit code.
+          const reason = err.killed ? `timed out after ${timeoutMs} ms` : err.message;
+          resolve({ stdout: String(stdout || ''), stderr: String(stderr || reason), code: -1, error: reason });
+          return;
+        }
+        resolve({ stdout: String(stdout || ''), stderr: String(stderr || ''), code: err ? err.code : 0 });
+      }
+    );
+  });
+}
+
+function createPoller({
+  command = 'claude',
+  args = ['agents', '--json', '--all'],
+  intervalMs = 3000,
+  timeoutMs = 10000,
+  exec = defaultExec,
+  onResult = () => {},
+} = {}) {
+  let timer = null;
+  let running = false;
+  let inFlight = null;
+
+  async function runOnce() {
+    let result;
+    try {
+      const { stdout, stderr, code, error } = await exec(command, args, { timeoutMs });
+      if (code !== 0) {
+        const detail = (error || String(stderr || '').trim() || `exit code ${code}`).split(/\r?\n/)[0];
+        result = { ok: false, sessions: [], error: `claude agents failed: ${detail}` };
+      } else {
+        const parsed = parseAgentsOutput(stdout);
+        result = { ok: !parsed.error, sessions: parsed.sessions, error: parsed.error };
+      }
+    } catch (err) {
+      result = { ok: false, sessions: [], error: `claude agents failed: ${err && err.message ? err.message : err}` };
+    }
+    result.at = Date.now();
+    try {
+      onResult(result);
+    } catch (err) {
+      console.error('poller onResult threw:', err);
+    }
+    return result;
+  }
+
+  function pollNow() {
+    if (!inFlight) inFlight = runOnce().finally(() => { inFlight = null; });
+    return inFlight;
+  }
+
+  function schedule() {
+    if (!running || timer) return;
+    timer = setTimeout(() => {
+      timer = null;
+      pollNow().then(schedule);
+    }, intervalMs);
+  }
+
+  return {
+    start() {
+      if (running) return;
+      running = true;
+      pollNow().then(schedule);
+    },
+    stop() {
+      running = false;
+      if (timer) clearTimeout(timer);
+      timer = null;
+    },
+    pollNow,
+  };
+}
+
+module.exports = { createPoller, defaultExec };
