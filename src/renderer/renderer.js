@@ -6,6 +6,8 @@
   const list = $('sessions');
   const tiles = new Map(); // session.key -> { el, state, refs }
   let lastAt = null;
+  let lastSessions = [];
+  let lastSubagents = [];
 
   const clock = (ms) => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
@@ -76,6 +78,34 @@
     }
   }
 
+  // Rebuild a subagent list only when its content changed, so bubble animations keep running.
+  function fillSubagents(ul, agents) {
+    const sig = agents.map((a) => `${a.agentId}:${a.status}`).join('|');
+    if (ul.dataset.sig === sig) return;
+    ul.dataset.sig = sig;
+    ul.replaceChildren(...agents.map((a) => {
+      const li = document.createElement('li');
+      li.className = `sub sub--${a.status === 'running' ? 'running' : 'stopped'}`;
+      li.title = a.lastMessage || '';
+      li.innerHTML = '<span class="sub-fish" aria-hidden="true"></span><span class="sub-type"></span><span class="sub-status"></span>';
+      li.children[1].textContent = a.agentType || 'subagent';
+      li.children[2].textContent = a.status === 'running' ? 'running' : 'stopped';
+      return li;
+    }));
+  }
+
+  function renderSubagents() {
+    const { bySession, orphans } = View.groupSubagents(lastSessions, lastSubagents);
+    for (const [key, t] of tiles) {
+      const agents = bySession[key] || [];
+      fillSubagents(t.refs.subagents, agents);
+      t.refs.subagents.hidden = agents.length === 0;
+    }
+    const section = $('orphans');
+    section.hidden = orphans.length === 0;
+    fillSubagents(section.querySelector('.subagents'), orphans);
+  }
+
   function renderStatus(res) {
     const status = $('status');
     const n = res.sessions.length;
@@ -92,12 +122,39 @@
     }
   }
 
+  const shownAlerts = new Set();
+  const TOAST_MS = 6000;
+
+  // Returns false for a repeated alert id so callers can skip the chime too.
+  function showToast(alert) {
+    if (!alert || !alert.id || shownAlerts.has(alert.id)) return false;
+    shownAlerts.add(alert.id);
+    const el = document.createElement('div');
+    el.className = `toast toast--${alert.kind || 'idle'}`;
+    el.innerHTML = '<strong></strong><span></span>';
+    el.firstChild.textContent = alert.name || 'Session';
+    el.lastChild.textContent = alert.message || alert.to || '';
+    const dismiss = () => {
+      clearTimeout(timer);
+      el.classList.add('toast--out');
+      setTimeout(() => el.remove(), 250);
+    };
+    const timer = setTimeout(dismiss, TOAST_MS);
+    el.addEventListener('click', dismiss);
+    $('toasts').prepend(el);
+    return true;
+  }
+
   function onSessions(res) {
     res = res || {};
     const sessions = Array.isArray(res.sessions) ? res.sessions : [];
     const r = { ok: !!res.ok, sessions, error: res.error || null, at: res.at || Date.now(), demo: !!res.demo };
     // On a failed poll keep the last known sessions on screen (marked stale).
-    if (r.ok) renderSessions(sessions);
+    if (r.ok) {
+      lastSessions = sessions;
+      renderSessions(sessions);
+      renderSubagents();
+    }
     renderStatus(r);
     $('empty').hidden = tiles.size > 0 || !r.ok;
   }
@@ -107,4 +164,33 @@
     return;
   }
   api.onSessions(onSessions);
+  let muted = false;
+  const muteBtn = $('mute');
+
+  function applyMuted(value) {
+    muted = !!value;
+    muteBtn.setAttribute('aria-pressed', String(muted));
+    muteBtn.title = muted ? 'Unmute alerts' : 'Mute alerts';
+    muteBtn.querySelector('.mute-label').textContent = muted ? 'Muted' : 'Sound on';
+  }
+
+  muteBtn.addEventListener('click', async () => {
+    const want = !muted;
+    applyMuted(want);
+    try { applyMuted(await api.setMuted(want)); } catch (_) { applyMuted(!want); }
+  });
+
+  api.getSettings().then((s) => {
+    applyMuted(s && s.muted);
+    if (s && s.demo) $('demo-badge').hidden = false;
+  }).catch(() => {});
+  if (typeof api.onSettings === 'function') api.onSettings((s) => s && applyMuted(s.muted));
+
+  api.onAlert((alert) => {
+    if (showToast(alert) && !muted && window.AgentPeekChime) window.AgentPeekChime.play();
+  });
+  api.onSubagents((list) => {
+    lastSubagents = Array.isArray(list) ? list : [];
+    renderSubagents();
+  });
 })();
