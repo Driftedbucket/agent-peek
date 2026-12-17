@@ -2,25 +2,27 @@
 
 Resume here. Updated as work lands.
 
-## Status (22:05, 17 Dec 2026)
+## Status (23:00, 17 Dec 2026)
 - [x] package.json, .gitignore, interface contract (docs/INTERFACES.md)
 - [x] (a) normalize / poller / changes / subagents / hookServer / demo — merged from `sessions`
 - [x] (b) renderer UI, per-state animations, toast, chime, mute — merged from `ui`
-- [ ] (c) avatar generator merged; logo + icons still in progress on `art`
+- [x] (c) avatar generator, logo, logo-mono, icon.png/ico, tray icons — merged from `art`
 - [x] (d) 79 unit tests (`npm test`), review in docs/REVIEW.md — both bugs found are fixed
 - [x] main process: window, tray (show / mute / quit), notifications, single instance, hook server
 - [x] README, hooks.example.json
-- [ ] Smoke-launch demo mode in Electron and check every state renders and alerts fire once
-- [ ] Verify README steps from a clean clone (`npm install`, `npm test`, `npm run demo`)
+- [x] Demo mode in Electron: all five states render, toasts fire per transition (screenshots taken)
+- [x] Live mode: real sessions listed; hook server 204 for a Claude-style POST, 403 for a browser Origin
+- [x] Clean clone: `npm install` → `npm test` (79 pass) → `npm run demo` works
 
-## Known gaps
-- Electron binary download during `npm install` did not complete the first time on this machine;
-  `node node_modules/electron/install.js` re-runs it.
+## Known gaps / next ideas
+- Electron 45 downloads its binary on first launch, not at install (README says so).
+- Not yet tried: real SubagentStart/Stop hooks from an installed config (needs a ~/.claude edit,
+  which was out of scope tonight); notifications on macOS/Linux; packaging an installer.
+- Sessions with no sessionId/id/pid get order-based keys, so swapping two of them could re-alert.
 
 ## How to resume
-- Worktrees `../wt-{sessions,ui,art,tests}` hold the agents' branches; merge any leftover work with
-  `git merge <branch>`, then `git worktree remove` them when done.
+- All agent branches (`sessions`, `ui`, `art`, `tests`) are merged into `main`; worktrees removed.
 - `npm run demo -- --screenshot=out.png` captures the window after 8 s and quits (smoke test).
 
 ## Commits
-73 non-merge commits on `main` by 22:05 (`git rev-list --no-merges --count main`), target 50.
+82 non-merge commits on `main` by 23:00 (`git rev-list --no-merges --count main`), target 50; one is the repo's initial commit.
