@@ -151,13 +151,12 @@ function scheduleScreenshot(file) {
 if (process.platform === 'win32') app.setAppUserModelId('agent-peek');
 
 // One copy only: a second launch would fight over the hook port and double every alert.
-if (!app.requestSingleInstanceLock()) {
-  app.quit();
-} else {
-  app.on('second-instance', showWindow);
-}
+const primary = app.requestSingleInstanceLock();
+if (!primary) app.quit();
+app.on('second-instance', showWindow);
 
 app.whenReady().then(() => {
+  if (!primary) return; // quit() is async; don't start a second window, tray and poller meanwhile
   settings = createSettings(app.getPath('userData'));
   registerIpc();
   createWindow();
