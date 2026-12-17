@@ -62,3 +62,9 @@ test('sorted by state order then startedAt desc', () => {
   assert.deepEqual(keys(parseAgentsOutput(JSON.stringify(raw))),
     ['wait', 'work-new', 'work-old', 'failed', 'idle', 'done']);
 });
+
+test('keys stay unique when entries lack every id', { todo: 'bug: key collision, see docs/REVIEW.md minor findings' }, () => {
+  const r = parseAgentsOutput('[{"state":"working"},{"state":"done"}]');
+  assert.equal(r.sessions.length, 2);
+  assert.equal(new Set(r.sessions.map((s) => s.key)).size, 2);
+});
