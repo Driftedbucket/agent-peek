@@ -1,9 +1,22 @@
 const path = require('path');
-const { app, BrowserWindow } = require('electron');
+const { app, BrowserWindow, ipcMain } = require('electron');
+const { createSettings } = require('./settings');
 
 const ROOT = path.join(__dirname, '..', '..');
+const DEMO = process.argv.includes('--demo') || process.env.AGENT_PEEK_DEMO === '1';
 
 let win = null;
+let settings = null;
+let hookPort = null;
+
+function send(channel, data) {
+  if (win && !win.isDestroyed()) win.webContents.send(channel, data);
+}
+
+function registerIpc() {
+  ipcMain.handle('settings:get', () => ({ muted: settings.get('muted'), demo: DEMO, hookPort }));
+  ipcMain.handle('settings:setMuted', (_e, muted) => settings.set('muted', Boolean(muted)));
+}
 
 function createWindow() {
   win = new BrowserWindow({
@@ -26,5 +39,9 @@ function createWindow() {
   win.on('closed', () => { win = null; });
 }
 
-app.whenReady().then(createWindow);
+app.whenReady().then(() => {
+  settings = createSettings(app.getPath('userData'));
+  registerIpc();
+  createWindow();
+});
 app.on('window-all-closed', () => app.quit());
