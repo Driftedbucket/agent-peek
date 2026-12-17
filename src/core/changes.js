@@ -10,8 +10,10 @@ function alertFor(from, to, session) {
   return null;
 }
 
-function createChangeDetector() {
-  let known = new Map(); // key -> last display state
+const MISSING_GRACE_POLLS = 3;
+
+function createChangeDetector({ graceUpdates = MISSING_GRACE_POLLS } = {}) {
+  let known = new Map(); // key -> { state, missing }
   let primed = false;
   let seq = 0;
 
@@ -21,11 +23,17 @@ function createChangeDetector() {
     const at = Date.now();
     const next = new Map();
     for (const s of list) {
-      const prev = known.get(s.key);
-      next.set(s.key, s.state);
+      const entry = known.get(s.key);
+      const prev = entry && entry.state;
+      next.set(s.key, { state: s.state, missing: 0 });
       if (!primed || prev === undefined || prev === s.state) continue;
       const a = alertFor(prev, s.state, s);
       if (a) alerts.push({ id: `${s.key}:${s.state}:${++seq}`, key: s.key, name: s.name, from: prev, to: s.state, ...a, at });
+    }
+    // Remember sessions absent from this poll for a few polls so a flaky
+    // poll does not make them look new (or re-alert) when they come back.
+    for (const [key, entry] of known) {
+      if (!next.has(key) && entry.missing < graceUpdates) next.set(key, { state: entry.state, missing: entry.missing + 1 });
     }
     known = next;
     primed = true;
