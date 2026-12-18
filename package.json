@@ -29,6 +29,9 @@
       "package.json",
       "!**/*.md"
     ],
+    "electronLanguages": [
+      "en-US"
+    ],
     "win": {
       "target": "nsis",
       "icon": "assets/icon.ico"
