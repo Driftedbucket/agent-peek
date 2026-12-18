@@ -109,3 +109,24 @@ test('stop() stops polling', async () => {
   assert.equal(calls, after);
   assert.ok(after >= 1);
 });
+
+test('a quiet gate skips the command and reports the check instead', async () => {
+  let execs = 0;
+  let quiet = false;
+  let checks = 0;
+  const results = [];
+  const gate = { begin() {}, end() {}, isQuiet: () => quiet };
+  const poller = createPoller({
+    intervalMs: 5,
+    gate,
+    exec: async () => { execs++; quiet = true; return { stdout: '[]', stderr: '', code: 0 }; },
+    onResult: (r) => results.push(r),
+    onQuiet: () => { if (++checks === 3) quiet = false; },
+  });
+  poller.start();
+  while (execs < 2) await new Promise((r) => setTimeout(r, 5));
+  poller.stop();
+  assert.equal(checks >= 3, true);
+  assert.equal(execs, 2);
+  assert.equal(results.length, 2);
+});

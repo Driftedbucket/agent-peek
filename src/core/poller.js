@@ -45,6 +45,8 @@ function createPoller({
   timeoutMs = 10000,
   exec = defaultExec,
   onResult = () => {},
+  gate = null, // see activity.js; without one every tick polls
+  onQuiet = () => {},
 } = {}) {
   let timer = null;
   let running = false;
@@ -52,6 +54,7 @@ function createPoller({
 
   async function runOnce() {
     let result;
+    if (gate) gate.begin();
     try {
       // Guard against an exec that never settles (the default one times out itself).
       let guard;
@@ -71,6 +74,7 @@ function createPoller({
       result = { ok: false, sessions: [], error: `claude agents failed: ${err && err.message ? err.message : err}` };
     }
     result.at = Date.now();
+    if (gate) gate.end(result);
     try {
       onResult(result);
     } catch (err) {
@@ -88,7 +92,12 @@ function createPoller({
     if (!running || timer) return;
     timer = setTimeout(() => {
       timer = null;
-      pollNow().then(schedule);
+      if (gate && gate.isQuiet()) {
+        onQuiet(Date.now());
+        schedule();
+      } else {
+        pollNow().then(schedule);
+      }
     }, intervalMs);
   }
 
