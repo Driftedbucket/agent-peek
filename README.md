@@ -132,6 +132,23 @@ flowchart LR
 
 In demo mode `src/core/demo.js` replaces the gate, poller and hook server with scripted sessions.
 
+## Resource use
+
+Measured on an 8-thread AMD laptop (Windows 11, 60 Hz, two sessions), 30 s per run. CPU is percent of **one** core.
+
+| | v0.1.0 | v0.2.0 |
+|---|---|---|
+| Window open, live | 86% | 19% |
+| Window open, demo mode | 106% | 32% |
+| Closed to tray | 0.5% | 0.3% |
+| `claude` runs while nothing changes | 20 per minute (~7%) | 2 per minute (~0.7%) |
+| Memory, window open (working set / private) | 549 / 283 MB | 403 / 212 MB |
+| Memory, closed to tray (working set / private) | 482 / 197 MB | 277 / 107 MB |
+
+Working set counts memory shared between processes more than once; private is the fairer figure.
+Closing the window to the tray is the cheapest way to run it: alerts and the chime still work.
+Measure your own machine with `powershell -File scripts/measure.ps1` (add `-Tray` or `-Demo`).
+
 ## Project layout
 
 ```
@@ -140,6 +157,6 @@ src/core/       activity gate, polling, parsing, change detection, hook server, 
 src/renderer/   the aquarium UI
 src/shared/     seeded SVG avatar generator (also used by tests)
 assets/         logo and icons
-scripts/        icon rendering
+scripts/        icon rendering, resource measurement
 tests/          node --test suites
 ```
