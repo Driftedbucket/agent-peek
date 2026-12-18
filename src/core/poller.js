@@ -2,6 +2,7 @@
 
 const { execFile } = require('child_process');
 const { parseAgentsOutput } = require('./normalize');
+const { findNativeExe } = require('./resolveCommand');
 
 function quoteWin(arg) {
   return /^[\w.:\\/=-]+$/.test(arg) ? arg : `"${String(arg).replace(/"/g, '""')}"`;
@@ -9,15 +10,17 @@ function quoteWin(arg) {
 
 function defaultExec(command, args, { timeoutMs }) {
   const win = process.platform === 'win32';
-  // On Windows `claude` is a .cmd shim, which needs a shell. Pass one pre-quoted
+  // A native claude.exe is started directly. npm's .cmd shim needs a shell: pass one pre-quoted
   // command line (args are ours, not user input) to avoid Node's DEP0190.
-  const file = win ? [command, ...args].map(quoteWin).join(' ') : command;
+  const exe = win ? findNativeExe(command) : command;
+  const shell = !exe;
+  const file = shell ? [command, ...args].map(quoteWin).join(' ') : exe;
   return new Promise((resolve) => {
     let timedOut = false;
     const child = execFile(
       file,
-      win ? [] : args,
-      { windowsHide: true, shell: win, maxBuffer: 16 * 1024 * 1024 },
+      shell ? [] : args,
+      { windowsHide: true, shell, maxBuffer: 16 * 1024 * 1024 },
       (err, stdout, stderr) => {
         clearTimeout(timer);
         if (timedOut || (err && typeof err.code !== 'number')) {
