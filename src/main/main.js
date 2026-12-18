@@ -139,10 +139,9 @@ function registerIpc() {
 }
 
 function createWindow() {
+  const asked = { width: 980, height: 680, ...(placement && placement.bounds) };
   win = new BrowserWindow({
-    width: 980,
-    height: 680,
-    ...(placement && placement.bounds),
+    ...asked,
     minWidth: 560,
     minHeight: 420,
     title: 'agent-peek',
@@ -167,7 +166,21 @@ function createWindow() {
   });
   // Closing drops the window and its renderer process, not the app: polling, notifications and the
   // tray live here in the main process, and showWindow() builds a fresh window. Quit is in the tray.
-  win.on('close', () => { placement = { bounds: win.getNormalBounds(), maximized: win.isMaximized() }; });
+  // On scaled displays Windows reports a slightly larger size than was asked for. Remember a size
+  // only if the user changed it, or the window would grow every time it is reopened.
+  const opened = win.getNormalBounds();
+  win.on('close', () => {
+    const { x, y, width, height } = win.getNormalBounds();
+    placement = {
+      bounds: {
+        x,
+        y,
+        width: width === opened.width ? asked.width : width,
+        height: height === opened.height ? asked.height : height,
+      },
+      maximized: win.isMaximized(),
+    };
+  });
   win.on('closed', () => { win = null; });
   const shot = process.argv.find((a) => a.startsWith('--screenshot='));
   if (shot) scheduleScreenshot(shot.slice('--screenshot='.length));
