@@ -18,7 +18,9 @@
     if (el.title !== title) el.title = title;
   }
 
-  const clock = (ms) => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  // toLocaleTimeString builds a new formatter on every call; keep one.
+  const clockFormat = new Intl.DateTimeFormat([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const clock = (ms) => clockFormat.format(ms);
 
   function avatarMarkup(seed, state) {
     const A = window.AgentPeekAvatar;
