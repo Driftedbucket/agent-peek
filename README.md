@@ -39,6 +39,15 @@ The first `npm start` / `npm run demo` downloads the Electron binary (~110 MB), 
 while on a slow connection. To fetch it up front run `npx install-electron --no`; set
 `ELECTRON_MIRROR` to use a closer mirror.
 
+### Windows installer
+
+```sh
+npm run dist     # builds dist/agent-peek Setup <version>.exe
+```
+
+The installer is unsigned, so Windows SmartScreen will warn on first run ("More info" → "Run anyway").
+Installed copies start in live mode; to see the demo, run `agent-peek.exe --demo` from the install folder.
+
 Closing the window hides agent-peek to the tray so alerts keep coming. Use **Quit** in the tray menu to exit.
 
 ## Showing subagents (hooks)

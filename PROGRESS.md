@@ -18,7 +18,10 @@ Resume here. Updated as work lands.
 - Electron 45 downloads its binary on first launch, not at install (README says so).
 - Real hooks verified with `claude -p --settings hooks.example.json` (Explore subagent showed up).
   Subagents of sessions that `claude agents` doesn't list land in "Other subagents".
-- Not yet tried: notifications on macOS/Linux; packaging an installer.
+- Windows installer: `npm run dist` → `dist/agent-peek Setup 0.1.0.exe` (unsigned, ~122 MB).
+  The unpacked build (`dist/win-unpacked/agent-peek.exe --demo`) was smoke-tested; the installer
+  itself was not run on this machine.
+- Not yet tried: notifications on macOS/Linux; mac/linux build targets.
 - Sessions with no sessionId/id/pid get order-based keys, so swapping two of them could re-alert.
 
 ## How to resume
