@@ -1,6 +1,7 @@
 // Short two-note bell generated with WebAudio (no audio files). Global: AgentPeekChime.play()
 (function () {
   let ctx = null;
+  let closing = null;
 
   function note(freq, start, duration, gain) {
     const osc = ctx.createOscillator();
@@ -30,6 +31,9 @@
       const t = ctx.currentTime + 0.02;
       note(880, t, 0.9, 0.18);         // A5
       note(1318.51, t + 0.12, 1.1, 0.14); // E6
+      // An open AudioContext keeps an audio thread and Chromium's audio process busy forever.
+      clearTimeout(closing);
+      closing = setTimeout(() => { ctx.close(); ctx = null; }, 2000);
     } catch (_) { /* audio unavailable: stay silent */ }
   }
 
