@@ -103,6 +103,7 @@ function updateTrayMenu() {
 }
 
 function setMuted(muted) {
+  if (muted === Boolean(settings.get('muted'))) return muted;
   settings.set('muted', muted);
   updateTrayMenu();
   send('settings', { muted });
