@@ -15,3 +15,9 @@
 - **Alerts**: the first poll only primes the detector, so old sessions never alert at startup.
 - **Hooks**: Claude Code's `http` hook type POSTs the hook JSON straight to the app's server on
   127.0.0.1:47821 — no helper script needed. The server checks the Host header against DNS rebinding.
+- **Staying on Electron** (0.2.0): a native rewrite would use less memory, but would give up the one
+  cross-platform codebase and needs toolchains contributors may not have. Nearly all the CPU went on things
+  Electron was told to do (redrawing at full refresh rate, starting `claude` every 3 s), so that was fixed.
+- **Not adopted after measuring**: software rendering (`--disable-gpu`: ~110 MB less GPU memory, 5x the CPU),
+  `--in-process-gpu` (no less private memory, and a GPU crash would take the app down), V8 size flags and
+  fewer raster threads (no measurable gain).
