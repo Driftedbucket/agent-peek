@@ -61,6 +61,18 @@ Unknown string values are kept in raw* but do not crash. Non-object entries are 
   - returns `{ start(), stop(), pollNow() -> Promise<result> }`. No overlapping polls.
   - On error (spawn fail, non-zero exit, timeout, parse error) calls onResult with ok:false and keeps polling.
 
+- Optional `gate` (below) is asked before each scheduled tick; while it is quiet the command is not run and
+  `onQuiet(at)` is called instead. `start()` and `pollNow()` always run the command.
+- On Windows a native `claude.exe` found by `resolveCommand.js` is started directly; a `.cmd` shim goes through a shell.
+
+## src/core/activity.js
+- `readActivity(dir?) -> Map<source, stamp>` — mtime/size of `sessions/<pid>.json` (plus whether the pid is alive)
+  and `jobs/<id>/state.json` under `CLAUDE_CONFIG_DIR` or `~/.claude`. File contents are never read.
+- `createActivityGate({ read?, maxQuietMs = 30000, now? }) -> { isQuiet(), begin(), end(result) }`
+  - Quiet only if the last poll succeeded, every listed session has a backing file, no stamp changed since
+    that poll began, and it is less than `maxQuietMs` old. A list that got shorter is polled once more first.
+  - These files are internal to Claude Code. If they move or change, the app polls every tick as before.
+
 ## (a) src/core/changes.js
 - `createChangeDetector() -> { update(sessions) -> Alert[], reset() }`
   - First `update` only primes: returns `[]` (no alerts for old sessions at startup).
@@ -102,11 +114,17 @@ Unknown string values are kept in raw* but do not crash. Non-object entries are 
 
 ## (b) Renderer ↔ main (preload API, `window.agentPeek`)
 - `onSessions(cb)` — cb({ ok, sessions, error, at, demo: boolean })
+- `onChecked(cb)` — cb(at) when a check found nothing new; the renderer only moves the clock and ages
 - `onSubagents(cb)` — cb(Subagent[])
 - `onAlert(cb)` — cb(Alert)  → renderer shows in-app pop-up and plays chime unless muted.
 - `onSettings(cb)` — cb({ muted }) when mute is changed from the tray menu.
 - `getSettings() -> Promise<{ muted: boolean, demo: boolean, hookPort: number|null }>`
 - `setMuted(bool) -> Promise<boolean>`
+- Closing the window destroys it and its renderer process. On reopening, main replays the last good result,
+  the latest result and the subagents. Alerts raised meanwhile play the chime through a short-lived hidden
+  window (`chime.html`).
+- `motion.js` owns every endless CSS animation: it pauses them and steps them at 30 fps, or 15 fps when all of
+  them last 5 s or longer. One-shot animations (toasts) are left to the browser.
 - Main shows the desktop `Notification` (skipped when muted).
 
 The renderer loads `../shared/avatar.js` via `<script>` before `renderer.js`. CSP: `default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:`.

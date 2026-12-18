@@ -136,7 +136,7 @@ In demo mode `src/core/demo.js` replaces the gate, poller and hook server with s
 
 ```
 src/main/       Electron main process, preload, settings
-src/core/       polling, parsing, change detection, hook server, demo data
+src/core/       activity gate, polling, parsing, change detection, hook server, demo data
 src/renderer/   the aquarium UI
 src/shared/     seeded SVG avatar generator (also used by tests)
 assets/         logo and icons
