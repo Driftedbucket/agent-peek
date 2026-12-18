@@ -8,6 +8,7 @@ function subscribe(channel, cb) {
 
 contextBridge.exposeInMainWorld('agentPeek', {
   onSessions: (cb) => subscribe('sessions', cb),
+  onChecked: (cb) => subscribe('checked', cb),
   onSubagents: (cb) => subscribe('subagents', cb),
   onAlert: (cb) => subscribe('alert', cb),
   onSettings: (cb) => subscribe('settings', cb),

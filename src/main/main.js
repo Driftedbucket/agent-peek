@@ -2,6 +2,7 @@ const path = require('path');
 const { app, BrowserWindow, ipcMain, Notification, Tray, Menu, nativeImage } = require('electron');
 const { createSettings } = require('./settings');
 const { createPoller } = require('../core/poller');
+const { createActivityGate } = require('../core/activity');
 const { createChangeDetector } = require('../core/changes');
 const { createDemo } = require('../core/demo');
 const { createHookServer } = require('../core/hookServer');
@@ -63,10 +64,16 @@ async function startHookServer() {
   }
 }
 
+// Nothing changed since the last poll: only the "updated" clock moves on.
+function handleQuiet(at) {
+  if (lastResult) lastResult.at = at;
+  send('checked', at);
+}
+
 function startSource() {
   const source = DEMO
     ? createDemo({ onResult: handleResult, onSubagentEvent: handleSubagentEvent })
-    : createPoller({ onResult: handleResult });
+    : createPoller({ onResult: handleResult, gate: createActivityGate(), onQuiet: handleQuiet });
   source.start();
   return source;
 }

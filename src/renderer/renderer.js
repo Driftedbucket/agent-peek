@@ -123,6 +123,16 @@
     }
   }
 
+  // A check that found nothing new: move the clock and the ages, leave everything else alone.
+  function onChecked(at) {
+    const now = Date.now();
+    for (const s of lastSessions) {
+      const t = tiles.get(s.key);
+      if (t) t.refs.age.textContent = View.formatAge(s.startedAt, now);
+    }
+    renderStatus({ ok: true, sessions: lastSessions, at, demo: false });
+  }
+
   const shownAlerts = new Set();
   const TOAST_MS = 6000;
 
@@ -167,6 +177,7 @@
     return;
   }
   api.onSessions(onSessions);
+  if (typeof api.onChecked === 'function') api.onChecked(onChecked);
   let muted = false;
   const muteBtn = $('mute');
 
