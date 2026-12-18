@@ -24,9 +24,11 @@ function send(channel, data) {
 
 const detector = createChangeDetector();
 let lastResult = null;
+let lastGood = null;
 
 function handleResult(result) {
   lastResult = { ...result, demo: DEMO };
+  if (result.ok) lastGood = lastResult;
   send('sessions', lastResult);
   // Failed polls carry no sessions; feeding them to the detector would look like everyone left.
   if (result.ok) detector.update(result.sessions).forEach(notify);
@@ -158,6 +160,8 @@ function createWindow() {
   win.removeMenu();
   win.loadFile(path.join(ROOT, 'src', 'renderer', 'index.html'));
   win.webContents.on('did-finish-load', () => {
+    // After a failed poll, show the last known sessions first so they stay up, marked stale.
+    if (lastGood && lastGood !== lastResult) send('sessions', lastGood);
     if (lastResult) send('sessions', lastResult);
     send('subagents', subagents.list());
   });
