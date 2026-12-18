@@ -1,7 +1,7 @@
 {
   "name": "agent-peek",
   "productName": "agent-peek",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A tiny desktop aquarium that shows your running Claude Code sessions.",
   "main": "src/main/main.js",
   "scripts": {
