@@ -55,4 +55,42 @@ function readActivity(dir = defaultDir(), alive = isAlive) {
   return marks;
 }
 
-module.exports = { readActivity, defaultDir };
+function sameMarks(a, b) {
+  if (a.size !== b.size) return false;
+  for (const [k, v] of a) if (b.get(k) !== v) return false;
+  return true;
+}
+
+// The files are an internal detail of Claude Code, so they only ever *skip* polls, and only
+// while every listed session is backed by one. Anything unexpected means polling as usual.
+function covers(marks, sessions) {
+  return sessions.every((s) => (s.pid !== null && marks.has(`pid:${s.pid}`)) || (s.shortId && marks.has(`job:${s.shortId}`)));
+}
+
+function createActivityGate({ read = readActivity, maxQuietMs = 30_000, now = Date.now } = {}) {
+  let pending = new Map();
+  let settled = null; // marks behind the last trustworthy result
+  let count = 0;
+  let polledAt = 0;
+
+  return {
+    // True when nothing can have changed since the last poll.
+    isQuiet() {
+      return settled !== null && now() - polledAt < maxQuietMs && sameMarks(settled, read());
+    },
+    // Call before a poll: changes made while it runs must trigger another one.
+    begin() {
+      pending = read();
+      polledAt = now();
+    },
+    end(result) {
+      const n = result.sessions.length;
+      // Fewer sessions than before may be a flaky answer: ask once more before settling.
+      const ok = result.ok && n >= count && covers(pending, result.sessions);
+      if (result.ok) count = n;
+      settled = ok ? pending : null;
+    },
+  };
+}
+
+module.exports = { readActivity, createActivityGate, defaultDir };
