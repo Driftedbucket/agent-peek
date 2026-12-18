@@ -4,8 +4,6 @@ const { createSettings } = require('./settings');
 const { createPoller } = require('../core/poller');
 const { createActivityGate } = require('../core/activity');
 const { createChangeDetector } = require('../core/changes');
-const { createDemo } = require('../core/demo');
-const { createHookServer } = require('../core/hookServer');
 const { createSubagentStore } = require('../core/subagents');
 
 const ROOT = path.join(__dirname, '..', '..');
@@ -55,6 +53,7 @@ function handleSubagentEvent(payload) {
 }
 
 async function startHookServer() {
+  const { createHookServer } = require('../core/hookServer');
   const port = Number(process.env.AGENT_PEEK_PORT) || 47821;
   try {
     ({ port: hookPort } = await createHookServer({ port, onEvent: handleSubagentEvent }).start());
@@ -72,7 +71,7 @@ function handleQuiet(at) {
 
 function startSource() {
   const source = DEMO
-    ? createDemo({ onResult: handleResult, onSubagentEvent: handleSubagentEvent })
+    ? require('../core/demo').createDemo({ onResult: handleResult, onSubagentEvent: handleSubagentEvent })
     : createPoller({ onResult: handleResult, gate: createActivityGate(), onQuiet: handleQuiet });
   source.start();
   return source;
