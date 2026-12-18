@@ -9,6 +9,15 @@
   let lastSessions = [];
   let lastSubagents = [];
 
+  // Writing the same text again still invalidates layout, so only write differences.
+  function setText(el, text) {
+    if (el.textContent !== text) el.textContent = text;
+  }
+
+  function setTitle(el, title) {
+    if (el.title !== title) el.title = title;
+  }
+
   const clock = (ms) => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
   function avatarMarkup(seed, state) {
@@ -53,13 +62,13 @@
       r.pill.textContent = View.stateLabel(s.state);
       t.state = s.state;
     }
-    r.name.textContent = s.name;
-    r.name.title = s.name;
-    r.cwd.textContent = View.shortPath(s.cwd) || '—';
-    r.cwd.title = s.cwd || '';
-    r.kind.textContent = s.kind;
-    r.age.textContent = View.formatAge(s.startedAt, now);
-    r.waitingFor.textContent = s.waitingFor || '';
+    setText(r.name, s.name);
+    setTitle(r.name, s.name);
+    setText(r.cwd, View.shortPath(s.cwd) || '—');
+    setTitle(r.cwd, s.cwd || '');
+    setText(r.kind, s.kind);
+    setText(r.age, View.formatAge(s.startedAt, now));
+    setText(r.waitingFor, s.waitingFor || '');
     r.waitingFor.hidden = !s.waitingFor;
   }
 
@@ -128,7 +137,7 @@
     const now = Date.now();
     for (const s of lastSessions) {
       const t = tiles.get(s.key);
-      if (t) t.refs.age.textContent = View.formatAge(s.startedAt, now);
+      if (t) setText(t.refs.age, View.formatAge(s.startedAt, now));
     }
     renderStatus({ ok: true, sessions: lastSessions, at, demo: false });
   }
