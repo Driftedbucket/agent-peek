@@ -1,0 +1,64 @@
+// Plays the looping CSS animations at a capped frame rate. Left alone, Chromium redraws the
+// window at the display's full refresh rate for as long as anything loops, which is always here.
+// Looping animations are paused and stepped from one timer, so every creature shares one frame.
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.AgentPeekMotion = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  const FPS = 30;
+
+  function createMotion({
+    getAnimations,
+    now = () => performance.now(),
+    setTimer = (fn, ms) => setInterval(fn, ms),
+    clearTimer = (id) => clearInterval(id),
+    fps = FPS,
+  }) {
+    const frameMs = 1000 / fps;
+    let loops = [];
+    let stale = true;
+    let timer = null;
+    let last = 0;
+
+    function rescan() {
+      stale = false;
+      loops = getAnimations().filter((a) => a.effect && a.effect.getTiming().iterations === Infinity);
+      for (const a of loops) a.pause();
+    }
+
+    function step() {
+      const t = now();
+      // A late timer (busy or sleeping machine) must not make the creatures jump.
+      const dt = Math.min(t - last, frameMs * 4);
+      last = t;
+      if (stale) rescan();
+      for (const a of loops) {
+        // Seeking an animation whose element is gone would bring it back to life.
+        if (a.playState !== 'idle') a.currentTime = (a.currentTime || 0) + dt;
+      }
+    }
+
+    return {
+      step,
+      refresh() { stale = true; },
+      start() {
+        if (timer !== null) return;
+        last = now();
+        timer = setTimer(step, frameMs);
+      },
+      stop() {
+        if (timer !== null) clearTimer(timer);
+        timer = null;
+      },
+    };
+  }
+
+  function attach(doc) {
+    const motion = createMotion({ getAnimations: () => doc.getAnimations() });
+    doc.addEventListener('animationstart', motion.refresh);
+    motion.start();
+    return motion;
+  }
+
+  return { createMotion, attach, FPS };
+});

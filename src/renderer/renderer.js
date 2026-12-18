@@ -160,6 +160,8 @@
     $('empty').hidden = tiles.size > 0 || !r.ok;
   }
 
+  if (window.AgentPeekMotion) window.AgentPeekMotion.attach(document);
+
   if (!api) {
     $('status-text').textContent = 'Preload bridge missing';
     return;
