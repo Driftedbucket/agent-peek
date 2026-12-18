@@ -13,6 +13,7 @@ const DEMO = process.argv.includes('--demo') || process.env.AGENT_PEEK_DEMO === 
 
 let win = null;
 let tray = null;
+let placement = null; // where the last window was, so reopening puts it back
 let quitting = false;
 let settings = null;
 let hookPort = null;
@@ -119,6 +120,7 @@ function createWindow() {
   win = new BrowserWindow({
     width: 980,
     height: 680,
+    ...(placement && placement.bounds),
     minWidth: 560,
     minHeight: 420,
     title: 'agent-peek',
@@ -131,6 +133,7 @@ function createWindow() {
       sandbox: true,
     },
   });
+  if (placement && placement.maximized) win.maximize();
   win.removeMenu();
   win.loadFile(path.join(ROOT, 'src', 'renderer', 'index.html'));
   win.webContents.on('did-finish-load', () => {
@@ -139,6 +142,7 @@ function createWindow() {
   });
   // Closing drops the window and its renderer process, not the app: polling, notifications and the
   // tray live here in the main process, and showWindow() builds a fresh window. Quit is in the tray.
+  win.on('close', () => { placement = { bounds: win.getNormalBounds(), maximized: win.isMaximized() }; });
   win.on('closed', () => { win = null; });
   const shot = process.argv.find((a) => a.startsWith('--screenshot='));
   if (shot) scheduleScreenshot(shot.slice('--screenshot='.length));
