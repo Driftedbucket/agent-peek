@@ -27,7 +27,8 @@
       "src/**",
       "assets/**",
       "package.json",
-      "!**/*.md"
+      "!**/*.md",
+      "!assets/screenshot.png"
     ],
     "electronLanguages": [
       "en-US"
