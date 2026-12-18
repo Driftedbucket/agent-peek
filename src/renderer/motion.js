@@ -36,27 +36,34 @@
         // Seeking an animation whose element is gone would bring it back to life.
         if (a.playState !== 'idle') a.currentTime = (a.currentTime || 0) + dt;
       }
+      if (!loops.length) stop(); // e.g. prefers-reduced-motion: nothing to draw
+    }
+
+    function start() {
+      if (timer !== null) return;
+      last = now();
+      timer = setTimer(step, frameMs);
+    }
+
+    function stop() {
+      if (timer !== null) clearTimer(timer);
+      timer = null;
     }
 
     return {
       step,
+      start,
+      stop,
       refresh() { stale = true; },
-      start() {
-        if (timer !== null) return;
-        last = now();
-        timer = setTimer(step, frameMs);
-      },
-      stop() {
-        if (timer !== null) clearTimer(timer);
-        timer = null;
-      },
     };
   }
 
   function attach(doc) {
     const motion = createMotion({ getAnimations: () => doc.getAnimations() });
-    doc.addEventListener('animationstart', motion.refresh);
-    motion.start();
+    const sync = () => (doc.hidden ? motion.stop() : motion.start());
+    doc.addEventListener('animationstart', () => { motion.refresh(); sync(); });
+    doc.addEventListener('visibilitychange', sync);
+    sync();
     return motion;
   }
 
