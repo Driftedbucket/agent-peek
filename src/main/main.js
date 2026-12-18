@@ -151,6 +151,7 @@ function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      spellcheck: false, // no text fields
     },
   });
   if (placement && placement.maximized) win.maximize();
