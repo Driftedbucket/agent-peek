@@ -50,6 +50,7 @@ body::before {
     linear-gradient(105deg, transparent 70%, rgba(170, 230, 255, 0.06) 73%, transparent 79%);
   mask-image: linear-gradient(180deg, #000 0%, transparent 75%);
   transform-origin: top center;
+  will-change: transform, opacity;
   animation: rays 14s ease-in-out infinite alternate;
 }
 
