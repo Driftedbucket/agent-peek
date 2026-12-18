@@ -9,6 +9,7 @@ const { createSubagentStore } = require('../core/subagents');
 
 const ROOT = path.join(__dirname, '..', '..');
 const ICON = path.join(ROOT, 'assets', process.platform === 'win32' ? 'icon.ico' : 'icon.png');
+const APP_ID = 'com.agentpeek.app'; // must match build.appId so Windows routes notifications to the installed shortcut
 const DEMO = process.argv.includes('--demo') || process.env.AGENT_PEEK_DEMO === '1';
 
 let win = null;
@@ -148,7 +149,7 @@ function scheduleScreenshot(file) {
   }, Number(process.env.AGENT_PEEK_SHOT_DELAY) || 8000);
 }
 
-if (process.platform === 'win32') app.setAppUserModelId('agent-peek');
+if (process.platform === 'win32') app.setAppUserModelId(APP_ID);
 
 // One copy only: a second launch would fight over the hook port and double every alert.
 const primary = app.requestSingleInstanceLock();
