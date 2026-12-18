@@ -137,10 +137,8 @@ function createWindow() {
     if (lastResult) send('sessions', lastResult);
     send('subagents', subagents.list());
   });
-  // Closing hides to the tray so alerts keep coming; Quit lives in the tray menu.
-  win.on('close', (e) => {
-    if (!quitting && tray) { e.preventDefault(); win.hide(); }
-  });
+  // Closing drops the window and its renderer process, not the app: polling, notifications and the
+  // tray live here in the main process, and showWindow() builds a fresh window. Quit is in the tray.
   win.on('closed', () => { win = null; });
   const shot = process.argv.find((a) => a.startsWith('--screenshot='));
   if (shot) scheduleScreenshot(shot.slice('--screenshot='.length));
@@ -176,4 +174,4 @@ app.whenReady().then(() => {
   }, 60_000).unref();
 });
 app.on('before-quit', () => { quitting = true; });
-app.on('window-all-closed', () => app.quit());
+app.on('window-all-closed', () => { if (quitting || !tray) app.quit(); });
