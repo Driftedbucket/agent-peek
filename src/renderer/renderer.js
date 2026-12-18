@@ -151,6 +151,8 @@
   function showToast(alert) {
     if (!alert || !alert.id || shownAlerts.has(alert.id)) return false;
     shownAlerts.add(alert.id);
+    // Repeats only ever arrive close together; don't remember every alert for weeks.
+    if (shownAlerts.size > 100) shownAlerts.delete(shownAlerts.values().next().value);
     const el = document.createElement('div');
     el.className = `toast toast--${alert.kind || 'idle'}`;
     el.innerHTML = '<strong></strong><span></span>';
