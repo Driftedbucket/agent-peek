@@ -185,6 +185,10 @@ function scheduleScreenshot(file) {
 
 if (process.platform === 'win32') app.setAppUserModelId(APP_ID);
 
+// The app only loads its own files, so Chromium's separate network process is ~80 MB for nothing.
+// If Chromium ever drops this feature name the switch is ignored and the process comes back.
+app.commandLine.appendSwitch('enable-features', 'NetworkServiceInProcess2');
+
 // One copy only: a second launch would fight over the hook port and double every alert.
 const primary = app.requestSingleInstanceLock();
 if (!primary) app.quit();
