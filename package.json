@@ -7,11 +7,37 @@
   "scripts": {
     "start": "electron .",
     "demo": "electron . --demo",
-    "test": "node --test \"tests/**/*.test.js\""
+    "test": "node --test \"tests/**/*.test.js\"",
+    "dist": "electron-builder --win nsis"
   },
   "license": "MIT",
   "private": true,
   "devDependencies": {
-    "electron": "^45.8.1"
+    "electron": "^45.8.1",
+    "electron-builder": "^26.18.0"
+  },
+  "author": "Driftedbucket",
+  "build": {
+    "appId": "com.agentpeek.app",
+    "productName": "agent-peek",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**",
+      "assets/**",
+      "package.json",
+      "!**/*.md"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "assets/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false,
+      "shortcutName": "agent-peek"
+    }
   }
 }
