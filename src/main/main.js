@@ -35,9 +35,29 @@ function handleResult(result) {
 // Hold notifications until dismissed: once garbage-collected, their click handler never fires.
 const liveNotifications = new Set();
 
+// With the main window open its renderer plays the chime. Closed to the tray there is no renderer,
+// so borrow an invisible one for the two seconds the sound lasts.
+let chimeWin = null;
+
+function chimeFromTray() {
+  if (win || chimeWin) return;
+  chimeWin = new BrowserWindow({
+    show: false,
+    width: 100,
+    height: 100,
+    webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false },
+  });
+  chimeWin.on('closed', () => { chimeWin = null; });
+  chimeWin.loadFile(path.join(ROOT, 'src', 'renderer', 'chime.html'))
+    .catch((err) => console.error('agent-peek: chime failed:', err.message))
+    .finally(() => setTimeout(() => { if (chimeWin) chimeWin.destroy(); }, 2500));
+}
+
 function notify(alert) {
   send('alert', alert);
-  if (settings.get('muted') || !Notification.isSupported()) return;
+  if (settings.get('muted')) return;
+  chimeFromTray();
+  if (!Notification.isSupported()) return;
   const n = new Notification({ title: alert.name, body: alert.message, silent: true, icon: ICON });
   const release = () => liveNotifications.delete(n);
   n.on('click', () => { release(); showWindow(); });
