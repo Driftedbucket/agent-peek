@@ -30,9 +30,6 @@
       "!**/*.md",
       "!assets/screenshot.png"
     ],
-    "electronLanguages": [
-      "en-US"
-    ],
     "win": {
       "target": "nsis",
       "icon": "assets/icon.ico"
