@@ -6,7 +6,7 @@ A small desktop aquarium for your Claude Code sessions. Every session becomes a 
 creature whose motion shows what it is doing, and you get a chime, a pop-up and a desktop
 notification when one finishes, fails, or needs you.
 
-- Polls `claude agents --json --all` every 3 seconds.
+- Checks for session changes every 3 seconds, and runs `claude agents --json --all` only when there are some.
 - Five states, each with its own animation: **working**, **idle**, **waiting** (needs you), **done**, **failed**.
 - Alerts on a change to done, failed or waiting, and on busy → idle. Each alert fires once, and
   sessions that already existed when the app started never alert.
@@ -87,6 +87,50 @@ agent-peek maps them, first match wins:
 
 `assets/logo.svg` is the source. `node scripts/render-icons.js` (uses headless Chrome/Edge) or
 `npx electron scripts/render-icons.js` regenerates `icon.png`, `tray.png`, `tray@2x.png` and `icon.ico`.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph CC["Claude Code"]
+    files[("~/.claude<br/>sessions/*.json<br/>jobs/*/state.json")]
+    cli["claude agents --json --all"]
+    hooks["SubagentStart / SubagentStop hooks"]
+  end
+
+  subgraph MAIN["Main process (always running)"]
+    gate["activity gate<br/>stat files every 3 s"]
+    poller["poller"]
+    norm["normalize"]
+    detect["change detector"]
+    server["hook server<br/>127.0.0.1:47821"]
+    store["subagent store"]
+    main["main.js<br/>window, tray, settings"]
+    notify["desktop notification"]
+  end
+
+  subgraph WIN["Window (exists only while open)"]
+    preload["preload bridge"]
+    ui["renderer<br/>tiles, pop-ups, chime"]
+    motion["motion timer<br/>15 or 30 fps"]
+    avatar["avatar generator"]
+  end
+
+  files -. "mtime, size, pid alive?" .-> gate
+  gate -- "changed, or 30 s passed" --> poller
+  poller -- runs --> cli
+  cli -- JSON --> norm
+  norm -- sessions --> detect
+  norm -- sessions --> main
+  detect -- alerts --> main
+  main --> notify
+  hooks -- "HTTP POST" --> server --> store --> main
+  main <-- IPC --> preload <--> ui
+  ui --> avatar
+  ui --> motion
+```
+
+In demo mode `src/core/demo.js` replaces the gate, poller and hook server with scripted sessions.
 
 ## Project layout
 
