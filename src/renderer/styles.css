@@ -272,7 +272,18 @@ h1 {
 
 .tile--idle .avatar-wrap { animation: drift 7s ease-in-out infinite; }
 
-.tile--waiting { border-color: color-mix(in srgb, var(--waiting) 55%, transparent); animation: glow 1.8s ease-in-out infinite; }
+.tile--waiting { border-color: color-mix(in srgb, var(--waiting) 55%, transparent); position: relative; }
+/* The glow is painted once and only its opacity animates; animating box-shadow repaints per frame. */
+.tile--waiting::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: 0 0 22px 2px rgba(255, 181, 71, 0.35);
+  will-change: opacity;
+  animation: glow 1.8s ease-in-out infinite;
+}
 .tile--waiting .avatar-wrap { animation: look-up 2.4s ease-in-out infinite; }
 
 .tile--done .avatar-wrap { transform: translateY(6px); animation: settle 9s ease-in-out infinite; }
@@ -302,8 +313,8 @@ h1 {
 }
 
 @keyframes glow {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 181, 71, 0); }
-  50% { box-shadow: 0 0 22px 2px rgba(255, 181, 71, 0.35); }
+  0%, 100% { opacity: 0; }
+  50% { opacity: 1; }
 }
 
 @keyframes settle {
@@ -322,7 +333,7 @@ h1 {
     animation: none !important;
     transition: none !important;
   }
-  .tile--waiting { box-shadow: 0 0 16px 1px rgba(255, 181, 71, 0.3); }
+  .tile--waiting::after { box-shadow: 0 0 16px 1px rgba(255, 181, 71, 0.3); }
   .tile--failed .avatar-wrap { transform: translateY(10px) rotate(18deg); }
 }
 
