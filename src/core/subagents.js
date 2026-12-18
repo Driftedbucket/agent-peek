@@ -1,6 +1,7 @@
 'use strict';
 
 const MAX_MESSAGE = 500;
+const MAX_AGENTS = 500;
 
 function str(v) {
   return typeof v === 'string' ? v : null;
@@ -36,15 +37,20 @@ function createSubagentStore({ ttlMs = 10 * 60 * 1000, staleRunningMs = 2 * 60 *
         lastMessage: msg ? msg.slice(0, MAX_MESSAGE) : base.lastMessage,
       });
     }
+    // Oldest first out, so a long day of subagents (or a misbehaving hook) cannot grow without limit.
+    if (agents.size > MAX_AGENTS) agents.delete(agents.keys().next().value);
     return true;
   }
 
+  // Returns true when something expired.
   function prune(at = now()) {
+    const before = agents.size;
     for (const [id, a] of agents) {
       // Running entries whose SubagentStop never arrived (crashed session) expire too.
       const expired = a.status === 'stopped' ? at - a.stoppedAt >= ttlMs : at - a.startedAt >= staleRunningMs;
       if (expired) agents.delete(id);
     }
+    return agents.size !== before;
   }
 
   function list() {

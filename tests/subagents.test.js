@@ -75,3 +75,17 @@ test('prune removes stopped entries older than ttl, keeps running ones', () => {
   st.prune(stoppedAt + 1001);
   assert.deepEqual(st.list().map((a) => a.agentId), ['run']);
 });
+
+test('prune reports whether anything expired, and the store is bounded', () => {
+  let t = 0;
+  const store = createSubagentStore({ ttlMs: 1000, now: () => t });
+  const event = (id, hook_event_name) => store.handleEvent({ hook_event_name, session_id: 's', agent_id: id });
+  event('a', 'SubagentStart');
+  event('a', 'SubagentStop');
+  assert.equal(store.prune(500), false);
+  assert.equal(store.prune(1000), true);
+  for (let i = 0; i < 600; i++) event(`n${i}`, 'SubagentStart');
+  const ids = store.list().map((a) => a.agentId);
+  assert.equal(ids.length, 500);
+  assert.ok(ids.includes('n599') && !ids.includes('n0'));
+});
