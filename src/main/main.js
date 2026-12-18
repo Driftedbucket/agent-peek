@@ -172,8 +172,7 @@ app.whenReady().then(() => {
   startSource();
   if (!DEMO) startHookServer();
   setInterval(() => {
-    subagents.prune(Date.now());
-    send('subagents', subagents.list());
+    if (subagents.prune(Date.now())) send('subagents', subagents.list());
   }, 60_000).unref();
 });
 app.on('before-quit', () => { quitting = true; });
