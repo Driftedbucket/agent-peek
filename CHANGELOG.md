@@ -28,7 +28,6 @@ when closed to the tray from 197 MB to 107 MB. Full table in the README.
 - Demo and hook server code load only when used; the spellchecker is off.
 
 ### Also
-- The installer carries only the English Chromium locale.
 - Added an architecture diagram, measured results and `scripts/measure.ps1`.
 
 ### What to know

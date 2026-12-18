@@ -14,6 +14,11 @@ Resume here. Updated as work lands.
 - [x] Live mode: real sessions listed; hook server 204 for a Claude-style POST, 403 for a browser Origin
 - [x] Clean clone: `npm install` → `npm test` (79 pass) → `npm run demo` works
 
+## 0.2.0 (18 Dec 2026): resource use
+- [x] Motion timer, activity gate, window freed in tray; numbers in README, reasons in NOTES.md, list in CHANGELOG.md
+- [x] 101 unit tests; live, demo, tray, reopen and the packaged build checked on Windows
+- Don't trim `electronLanguages`: the clock then ignores the system's time format.
+
 ## Known gaps / next ideas
 - Electron 45 downloads its binary on first launch, not at install (README says so).
 - Real hooks verified with `claude -p --settings hooks.example.json` (Explore subagent showed up).
