@@ -34,9 +34,8 @@ ul { list-style: none; margin: 0; padding: 0; }
 
 [hidden] { display: none !important; }
 
-/* Water: slow light rays from the surface and rising bubbles, both on fixed layers. */
-body::before,
-body::after {
+/* Water: slow light rays from the surface, and rising bubbles below. */
+body::before {
   content: "";
   position: fixed;
   inset: 0;
@@ -54,15 +53,38 @@ body::before {
   animation: rays 14s ease-in-out infinite alternate;
 }
 
-body::after {
-  background-image:
-    radial-gradient(circle, rgba(200, 240, 255, 0.35) 0 2px, transparent 3px),
-    radial-gradient(circle, rgba(200, 240, 255, 0.25) 0 1.5px, transparent 2.5px),
-    radial-gradient(circle, rgba(200, 240, 255, 0.2) 0 3px, transparent 4px);
-  background-size: 220px 340px, 140px 260px, 310px 420px;
-  background-position: 30px 0, 90px 40px, 180px 120px;
+/* Each bubble layer is painted once, one pattern tile taller than the window, and then only
+   moved by the compositor. Animating background-position repainted the whole window per frame. */
+.bubbles {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
   opacity: 0.6;
-  animation: bubbles 30s linear infinite;
+}
+
+.bubbles i {
+  position: absolute;
+  inset: 0 0 calc(-1 * var(--rise)) 0;
+  will-change: transform;
+  animation: rise 15s linear infinite;
+}
+
+.bubbles i:nth-child(1) {
+  --rise: 340px;
+  background: radial-gradient(circle, rgba(200, 240, 255, 0.35) 0 2px, transparent 3px) 30px 0 / 220px 340px;
+  animation-duration: 30s;
+}
+
+.bubbles i:nth-child(2) {
+  --rise: 260px;
+  background: radial-gradient(circle, rgba(200, 240, 255, 0.25) 0 1.5px, transparent 2.5px) 90px 40px / 140px 260px;
+}
+
+.bubbles i:nth-child(3) {
+  --rise: 420px;
+  background: radial-gradient(circle, rgba(200, 240, 255, 0.2) 0 3px, transparent 4px) 180px 120px / 310px 420px;
 }
 
 @keyframes rays {
@@ -70,9 +92,8 @@ body::after {
   to { transform: skewX(4deg) translateX(2%); opacity: 1; }
 }
 
-@keyframes bubbles {
-  from { background-position: 30px 0, 90px 40px, 180px 120px; }
-  to { background-position: 30px -340px, 90px -480px, 180px -720px; }
+@keyframes rise {
+  to { transform: translateY(calc(-1 * var(--rise))); }
 }
 
 .topbar, .tank { position: relative; z-index: 1; }
